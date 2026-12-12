@@ -81,3 +81,15 @@ revoke all on function enregistrer_connexion(text, text, text, uuid), supprimer_
 grant execute on function enregistrer_connexion(text, text, text, uuid), supprimer_connexion(text, uuid), etat_connexions(uuid) to authenticated;
 revoke all on function cle_connexion(uuid, text), noter_test_connexion(uuid, text, boolean, text) from public, anon, authenticated;
 grant execute on function cle_connexion(uuid, text), noter_test_connexion(uuid, text, boolean, text) to service_role;
+
+-- Console ProFusion : état des connexions par adhérent (oui / non / erreur + date), jamais la clé ni l'identifiant
+create or replace function connexions_adherents()
+returns table (societe_id uuid, service text, statut text, maj_le timestamptz)
+language sql stable security definer set search_path = public as $$
+  select a.societe_id, c.service, c.statut, max(c.maj_le)
+  from connexions_agence c join agences a on a.id = c.agence_id
+  where a.societe_id is not null
+  group by a.societe_id, c.service, c.statut
+$$;
+revoke all on function connexions_adherents() from public, anon, authenticated;
+grant execute on function connexions_adherents() to service_role;

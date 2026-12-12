@@ -53,7 +53,14 @@ Deno.serve(async (req) => {
     if (body.action === "lister") {
       const { data, error } = await admin.rpc("usage_adherents");
       if (error) return json({ error: error.message }, 500);
-      return json({ adherents: data || [] });
+      // État des connexions logiciels (branché / erreur + date) : jamais la clé ni l'identifiant
+      const { data: cnx } = await admin.rpc("connexions_adherents");
+      // deno-lint-ignore no-explicit-any
+      const parSoc: Record<string, any> = {};
+      // deno-lint-ignore no-explicit-any
+      (cnx || []).forEach((c: any) => { (parSoc[c.societe_id] ||= {})[c.service] = { statut: c.statut, maj_le: c.maj_le }; });
+      // deno-lint-ignore no-explicit-any
+      return json({ adherents: (data || []).map((a: any) => ({ ...a, connexions: parSoc[a.societe_id] || {} })) });
     }
 
     if (body.action === "ouvrir") {

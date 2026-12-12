@@ -6,7 +6,7 @@ import { LogOut, Plus, RefreshCw, Copy, Mail } from 'lucide-react';
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../lib/auth.jsx';
 import { MARQUE } from '../lib/marque.js';
-import { Bouton, Champ, Chargement, Modal, useToast } from '../components/ui.jsx';
+import { Bouton, Champ, Chargement, Modal, useToast, Badge } from '../components/ui.jsx';
 import Connexion from './Connexion.jsx';
 
 async function console_(action, corps = {}) {
@@ -76,9 +76,9 @@ function TableauConsole({ onDeconnexion }) {
       {!liste ? <Chargement /> : (
         <div className="table-zone">
           <table>
-            <thead><tr><th>Adhérent</th><th>Formule</th><th>Ouvert le</th><th>Comptes actifs</th><th>Dernière connexion</th><th>Dossiers créés (30 j)</th><th>RDV planifiés (30 j)</th><th>Accès</th></tr></thead>
+            <thead><tr><th>Adhérent</th><th>Formule</th><th>Ouvert le</th><th>Comptes actifs</th><th>Dernière connexion</th><th>Dossiers créés (30 j)</th><th>RDV planifiés (30 j)</th><th>Connexions</th><th>Accès</th></tr></thead>
             <tbody>
-              {visibles.length === 0 && <tr><td colSpan={8} className="discret">Aucun adhérent pour l’instant. Cliquez sur « Ouvrir un accès ».</td></tr>}
+              {visibles.length === 0 && <tr><td colSpan={9} className="discret">Aucun adhérent pour l’instant. Cliquez sur « Ouvrir un accès ».</td></tr>}
               {visibles.map((a) => (
                 <tr key={a.societe_id}>
                   <td><strong>{a.societe}</strong><div className="discret">{a.contact_email || ''}</div></td>
@@ -93,6 +93,7 @@ function TableauConsole({ onDeconnexion }) {
                   <td>{a.derniere_connexion ? dateFr(a.derniere_connexion) : <span className="discret">jamais</span>}</td>
                   <td>{a.dossiers_30j}</td>
                   <td>{a.evenements_30j}</td>
+                  <td><EtatCnx nom="Revel'Home" c={a.connexions?.revelhome} /><EtatCnx nom="ProDevis" c={a.connexions?.prodevis} /></td>
                   <td><Bouton variante={a.statut === 'suspendu' ? 'primaire' : 'secondaire'} onClick={() => basculer(a)}>{a.statut === 'suspendu' ? 'Réactiver' : 'Suspendre'}</Bouton></td>
                 </tr>
               ))}
@@ -151,4 +152,11 @@ function AccesCree({ r, onFermer }) {
       </div>
     </Modal>
   );
+}
+
+/** Connexion d'un logiciel chez l'adhérent : branché, en erreur ou non — jamais la clé */
+function EtatCnx({ nom, c }) {
+  const ton = !c ? 'neutre' : c.statut === 'erreur' ? 'rouge' : c.statut === 'ok' ? 'vert' : 'info';
+  const txt = !c ? 'non' : c.statut === 'erreur' ? 'erreur' : c.statut === 'ok' ? 'connecté' : 'clé saisie';
+  return <div style={{ whiteSpace: 'nowrap', marginBottom: 2 }}><Badge ton={ton} title={c ? `depuis le ${dateFr(c.maj_le)}` : 'pas encore branché'}>{nom} : {txt}</Badge></div>;
 }
