@@ -64,7 +64,7 @@ function gabarit(r: any, titre: string, ex: { tendance: Semaine[]; savAnciens: n
     </table>
     ${blocTendance(ex.tendance, ex.savAnciens)}
     <strong>Priorités de la semaine</strong><ul>${(r.priorites || []).map((t: { titre: string; echeance: string }) => `<li>${t.titre}${t.echeance ? " — " + dfr(t.echeance) : ""}</li>`).join("") || "<li>Aucune tâche urgente</li>"}</ul>
-    <p style="color:#5E646B;font-size:12px">Détail : ${SITE}/rapports · Point du lundi : ${SITE}/point-du-lundi · Anomalies : ${SITE}/anomalies</p></div>`;
+    <p style="color:#5E646B;font-size:12px">Détail : ${SITE}/rapports${PROFUSION ? ` · Point du lundi : ${SITE}/point-du-lundi · Anomalies : ${SITE}/anomalies` : ""}</p></div>`;
 }
 
 async function envoyerBrevo(cle: string, nom: string, de: string, a: string[], sujet: string, html: string) {
