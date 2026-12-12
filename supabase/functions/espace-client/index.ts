@@ -7,8 +7,8 @@ const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const ETAPES = ["prospect", "devis", "devis_signe", "metrage", "commande", "livraison", "planification", "pose", "reception", "facturation", "encaisse", "cloture"];
 
-async function sha256(t: string) {
-  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+async function sha256(t: string | Uint8Array) {
+  const h = await crypto.subtle.digest("SHA-256", (typeof t === "string" ? new TextEncoder().encode(t) : t) as BufferSource);
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -112,7 +112,17 @@ Deno.serve(async (req) => {
       const numero = dv?.numero || c.numero;
       const chemin = `chantier/${c.id}/signature-devis-${Date.now()}.png`;
       await admin.storage.from("documents").upload(chemin, octets, { contentType: "image/png" });
+      // Empreinte du devis PDF lui-même : prouve QUEL document a été signé (toute modification ultérieure du fichier se verrait)
+      let empreinteDocument: string | null = null;
+      if (dv?.piece_jointe_id) {
+        const { data: pj } = await admin.from("pieces_jointes").select("chemin").eq("id", dv.piece_jointe_id).maybeSingle();
+        if (pj?.chemin) {
+          const { data: fichier } = await admin.storage.from("documents").download(pj.chemin);
+          if (fichier) empreinteDocument = await sha256(new Uint8Array(await fichier.arrayBuffer()));
+        }
+      }
       const trace = {
+        empreinte_document: empreinteDocument,
         date: maintenant, nom, ip, navigateur, montant_ht: ht, montant_ttc: ttc, taux_tva: tva, numero, devis_id: dv?.id || null, intitule: dv?.libelle || c.intitule,
         signature: chemin, cgv_acceptees: !!body.cgv, attestation_tva: attestationRequise ? att : null,
         empreinte: await sha256(`${numero}|${ht}|${ttc}|${nom}|${maintenant}|${signature.length}|${JSON.stringify(att)}`),
@@ -143,6 +153,7 @@ Deno.serve(async (req) => {
         { t: "texte", texte: `Signé par ${nom} le ${dateFr(maintenant)} (heure de Paris).` },
         { t: "image", png: octets, largeur: 220, legende: `Adresse de connexion : ${ip || "—"} · Empreinte : ${trace.empreinte.slice(0, 32)}…` },
         { t: "texte", texte: `Navigateur : ${navigateur || "—"}`, taille: 7, couleur: [0.45, 0.45, 0.45] });
+      if (empreinteDocument) blocs.push({ t: "texte", texte: `Empreinte SHA-256 du devis signé : ${empreinteDocument}`, taille: 7, couleur: [0.45, 0.45, 0.45] });
       try {
         const pdf = await construirePdf({ titre: "Accord signé", reference: `Dossier ${c.numero}`, date: dateFr(maintenant), entreprise: param.raison_sociale }, blocs, await logoPng(param.logo_url || LOGO_DEFAUT));
         const cheminPdf = `chantier/${c.id}/accord-${numero}-${Date.now()}.pdf`;
