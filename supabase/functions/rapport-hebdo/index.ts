@@ -8,10 +8,53 @@ const eur = (v: number) => new Intl.NumberFormat("fr-FR", { style: "currency", c
 const dfr = (d: string) => d.split("-").reverse().join("/");
 
 // deno-lint-ignore no-explicit-any
-function gabarit(r: any, titre: string) {
+type Semaine = { semaine: string; montant: number; nb: number; heures: number };
+
+/** Tendance du carnet de commandes sur 4 semaines : petites barres lisibles dans tous les logiciels de messagerie */
+function blocTendance(t: Semaine[], savAnciens: number) {
+  if (!t?.length) return "";
+  const max = Math.max(1, ...t.map((x) => Number(x.montant) || 0));
+  const der = t[t.length - 1], prem = t[0];
+  const ecart = (Number(der.montant) || 0) - (Number(prem.montant) || 0);
+  const sens = ecart > 0 ? `<span style="color:#1E7B3A">en hausse de ${eur(ecart)}</span>` : ecart < 0 ? `<span style="color:#B3261E">en baisse de ${eur(-ecart)}</span>` : "stable";
+  const barres = t.map((x) => {
+    const l = Math.max(2, Math.round(((Number(x.montant) || 0) / max) * 220));
+    return `<tr><td style="padding:3px 8px;color:#5E646B;white-space:nowrap">Lundi ${dfr(String(x.semaine))}</td>
+      <td style="padding:3px 8px"><div style="background:#004070;height:10px;width:${l}px;border-radius:3px"></div></td>
+      <td style="padding:3px 8px;text-align:right;font-weight:600;white-space:nowrap">${eur(x.montant)} · ${x.nb} aff.</td></tr>`;
+  }).join("");
+  return `<strong>Carnet de commandes sur 4 semaines</strong> — ${sens}
+    <table style="border-collapse:collapse;margin:6px 0 4px">${barres}</table>
+    <p style="margin:0 0 12px;color:#5E646B;font-size:12px">Affaires signées pas encore posées. ${Math.round(Number(der.heures) || 0)} h de pose prévues dans le carnet.</p>
+    ${savAnciens ? `<p style="margin:0 0 12px"><strong style="color:#B3261E">${savAnciens} SAV ouvert(s) depuis plus de 14 jours</strong></p>` : ""}`;
+}
+
+/** Ajoute les semaines de plusieurs sociétés (rapport consolidé) */
+function sommerTendances(listes: Semaine[][]) {
+  const par: Record<string, Semaine> = {};
+  for (const l of listes) for (const x of l || []) {
+    const k = String(x.semaine);
+    par[k] ||= { semaine: k, montant: 0, nb: 0, heures: 0 };
+    par[k].montant += Number(x.montant) || 0; par[k].nb += Number(x.nb) || 0; par[k].heures += Number(x.heures) || 0;
+  }
+  return Object.values(par).sort((a, b) => a.semaine.localeCompare(b.semaine));
+}
+
+// deno-lint-ignore no-explicit-any
+async function extras(admin: any, agence: string) {
+  const [{ data: t }, { count }] = await Promise.all([
+    admin.rpc("tendance_carnet", { p_agence: agence, p_semaines: 4 }),
+    admin.from("sav").select("id", { count: "exact", head: true }).eq("agence_id", agence).not("statut", "in", "(resolu,cloture)")
+      .lt("date_declaration", new Date(Date.now() - 14 * 86400000).toISOString()),
+  ]);
+  return { tendance: (t || []) as Semaine[], savAnciens: count || 0 };
+}
+
+// deno-lint-ignore no-explicit-any
+function gabarit(r: any, titre: string, ex: { tendance: Semaine[]; savAnciens: number } = { tendance: [], savAnciens: 0 }) {
   const ligne = (l: string, v: string) => `<tr><td style="padding:6px 12px;color:#5E646B">${l}</td><td style="padding:6px 12px;text-align:right;font-weight:600">${v}</td></tr>`;
   return `<div style="font-family:Arial,sans-serif;max-width:560px;color:#1F2226">
-    <div style="background:#1F2226;color:#fff;padding:16px 20px;border-bottom:4px solid #F2B832"><strong style="letter-spacing:.2em">${titre.toUpperCase()}</strong><br>Rapport du ${dfr(r.du)} au ${dfr(r.au)}</div>
+    <div style="background:${PROFUSION ? "#062544" : "#1F2226"};color:#fff;padding:16px 20px;border-bottom:4px solid ${PROFUSION ? "#A5965B" : "#F2B832"}"><strong style="letter-spacing:.2em">${titre.toUpperCase()}</strong><br>Rapport du ${dfr(r.du)} au ${dfr(r.au)}</div>
     <table style="width:100%;border-collapse:collapse;margin:12px 0">
       ${ligne("CA signé", eur(r.ca_signe) + ` (${r.nb_signes})`)}${ligne("CA facturé", eur(r.ca_facture))}${ligne("CA encaissé (HT)", eur(r.ca_encaisse))}
       ${ligne("Nouveaux devis", `${r.nouveaux_devis} · ${eur(r.montant_devis)}`)}${ligne("Taux de transformation", r.taux_transformation === null ? "—" : r.taux_transformation + " %")}
@@ -19,8 +62,9 @@ function gabarit(r: any, titre: string) {
       ${ligne("SAV ouverts / résolus", `${r.sav_ouverts_semaine} / ${r.sav_resolus_semaine} — ${r.sav_en_cours} en cours dont ${r.sav_urgents} urgent(s)`)}
       ${ligne("Heures enregistrées", r.heures + " h")}${ligne("CA signé depuis janvier", `${eur(r.ca_signe_annee)} / ${eur(r.objectif)}`)}
     </table>
+    ${blocTendance(ex.tendance, ex.savAnciens)}
     <strong>Priorités de la semaine</strong><ul>${(r.priorites || []).map((t: { titre: string; echeance: string }) => `<li>${t.titre}${t.echeance ? " — " + dfr(t.echeance) : ""}</li>`).join("") || "<li>Aucune tâche urgente</li>"}</ul>
-    <p style="color:#5E646B;font-size:12px">Détail : ${SITE}/rapports</p></div>`;
+    <p style="color:#5E646B;font-size:12px">Détail : ${SITE}/rapports · Point du lundi : ${SITE}/point-du-lundi · Anomalies : ${SITE}/anomalies</p></div>`;
 }
 
 async function envoyerBrevo(cle: string, nom: string, de: string, a: string[], sujet: string, html: string) {
@@ -56,7 +100,7 @@ Deno.serve(async (req) => {
       let email = false;
       if (cle && de && destinataires.length) {
         const nom = nomEntreprise(pa?.raison_sociale);
-        email = await envoyerBrevo(cle, nom, de, destinataires, `${nom} — rapport de la semaine du ${dfr(r.du)}`, gabarit(r, nom));
+        email = await envoyerBrevo(cle, nom, de, destinataires, `${nom} — rapport de la semaine du ${dfr(r.du)}`, gabarit(r, nom, await extras(admin, a.id)));
       }
       bilan.push({ agence: a.id, email });
     }
@@ -79,7 +123,10 @@ Deno.serve(async (req) => {
   const destinataires = (p.rapport_destinataires?.length ? p.rapport_destinataires : (dirigeants || []).map((d) => d.email)).filter(Boolean);
   if (!cle || !destinataires.length) return new Response(JSON.stringify({ notification: true, email: false }));
 
-  const html = gabarit(r, APPLI);
+  // Rapport consolidé : tendance du carnet additionnée sur toutes les sociétés
+  const { data: toutes } = await admin.from("agences").select("id");
+  const ex = await Promise.all((toutes || []).map((a: { id: string }) => extras(admin, a.id)));
+  const html = gabarit(r, APPLI, { tendance: sommerTendances(ex.map((x) => x.tendance)), savAnciens: ex.reduce((t, x) => t + x.savAnciens, 0) });
   const sujet = `${APPLI} — rapport de la semaine du ${dfr(r.du)}`;
   const ok = brevo
     ? await envoyerBrevo(brevo, APPLI, p.email_expediteur || EXPEDITEUR_DEFAUT, destinataires, sujet, html)

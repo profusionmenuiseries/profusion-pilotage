@@ -24,6 +24,24 @@ function Carte({ numero, titre, valeur, detail, children, ton }) {
 }
 
 /** Le point du lundi : 6 indicateurs à lire en début de semaine (calculés sur les données de la société, droits appliqués par la base) */
+/** Carnet de commandes des 4 derniers lundis (estimation à partir des dates de signature et de pose) */
+function TendanceCarnet({ t }) {
+  const max = Math.max(1, ...t.map((x) => Number(x.montant) || 0));
+  const ecart = (Number(t[t.length - 1].montant) || 0) - (Number(t[0].montant) || 0);
+  return (
+    <div style={{ marginTop: 4 }}>
+      <div className="discret" style={{ marginBottom: 4 }}>Sur 4 semaines : <b style={{ color: ecart > 0 ? 'var(--vert, #1e7b3a)' : ecart < 0 ? 'var(--rouge, #b3261e)' : undefined }}>{ecart > 0 ? `+${euro(ecart)}` : ecart < 0 ? `−${euro(-ecart)}` : 'stable'}</b></div>
+      {t.map((x) => (
+        <div key={x.semaine} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+          <span className="discret" style={{ width: 70 }}>{new Date(x.semaine).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}</span>
+          <div style={{ flex: 1, background: 'var(--fond-discret, #eef1f5)', borderRadius: 3, height: 8 }}><div style={{ width: `${Math.max(2, Math.round(((Number(x.montant) || 0) / max) * 100))}%`, height: 8, borderRadius: 3, background: 'var(--primaire, #2563eb)' }} /></div>
+          <span style={{ width: 90, textAlign: 'right' }}>{euro(x.montant)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function PointLundi() {
   const { parAgence, agenceActive, equipe, parId } = useAuth();
   const depuis = new Date(Date.now() - JOURS_PERIODE * 86400000);
@@ -37,7 +55,9 @@ export default function PointLundi() {
       q(supabase.from('sav').select('id, numero, client_nom, produit, statut, date_declaration, created_at, agence_id').not('statut', 'in', '(resolu,cloture)')),
       q(supabase.from('commandes_lignes').select('commande_id, agence_id, controle, commandes(fournisseurs(nom))').in('controle', ['ecart', 'correction_demandee', 'corrige']).gte('controle_le', debutMois.toISOString())),
     ]);
-    return { renta: parAgence(renta), devis: parAgence(devis), evts: parAgence(evts), sav: parAgence(sav), ecarts: parAgence(ecarts) };
+    // Tendance du carnet sur 4 lundis (calculée par la base, uniquement sur les sociétés dont on voit les chiffres)
+    const tendance = await q(supabase.rpc('tendance_carnet', { p_agence: agenceActive || null, p_semaines: 4 })).catch(() => []);
+    return { renta: parAgence(renta), devis: parAgence(devis), evts: parAgence(evts), sav: parAgence(sav), ecarts: parAgence(ecarts), tendance };
   }, [agenceActive]);
 
   if (erreur) return <Erreur message={erreur} onReessayer={recharger} />;
@@ -63,6 +83,7 @@ export default function PointLundi() {
         <Carte numero={2} titre="Carnet de commandes" valeur={c.jours === null ? euro(c.montant) : `${c.jours} jours`} detail={`${c.nb} affaire(s) signée(s) à poser · ${euro(c.montant)} HT · ${Math.round(c.heures)} h de pose prévues${equipePose.length ? ` pour ${equipePose.length} poseur(s)` : ''}`}>
           {c.sansHeures > 0 && <p className="discret" style={{ margin: 0 }}>{c.sansHeures} affaire(s) sans heures de pose prévues : le carnet en jours est sous-estimé.</p>}
           {!equipePose.length && <p className="discret" style={{ margin: 0 }}>Ajoutez vos poseurs dans Paramètres pour convertir le carnet en jours de travail.</p>}
+          {data.tendance?.length > 1 && <TendanceCarnet t={data.tendance} />}
         </Carte>
         <Carte numero={3} titre="Transformation des devis" valeur={cv.taux === null ? '—' : `${cv.taux} %`} detail={`${cv.emis} devis émis · ${cv.signes} signé(s) · ${cv.perdus} perdu(s) · ${cv.enCours} en attente`}>
           {cv.parCommercial.slice(0, 5).map((x) => <div key={x.id || 'na'} className="discret">{x.id ? nomComplet(parId?.[x.id]) || 'Commercial' : 'Sans commercial'} : <b>{x.taux ?? '—'} %</b> ({x.signes}/{x.emis})</div>)}
