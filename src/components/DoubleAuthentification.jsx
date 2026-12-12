@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck, LogOut } from 'lucide-react';
 import { supabase } from '../lib/supabase.js';
+import { erreurReseau, relireProfil } from '../lib/horsLigne.js';
 import { Bouton } from './ui.jsx';
 
 /**
@@ -26,6 +27,11 @@ export function GardeDoubleAuth({ children }) {
   const verifierInterne = async () => {
     setMsg('');
     const { data: e, error } = await supabase.rpc('etat_mfa');
+    // Sans réseau, compte terrain ouvert depuis la copie de l'appareil (jamais un compte à privilèges) : rien à protéger côté base
+    if (error && erreurReseau(error)) {
+      const { data: s } = await supabase.auth.getSession();
+      if (s?.session && relireProfil(s.session.user.id)) { setEtat('ok'); return; }
+    }
     if (error) { setEtat('erreur'); setMsg('Impossible de vérifier la sécurité du compte. Réessayez dans un instant.'); return; }
     if (!e?.requis || e?.valide) { setEtat('ok'); return; }
     const { data: f } = await supabase.auth.mfa.listFactors();

@@ -10,6 +10,7 @@ import { CATEGORIES_EVT, STATUT_SAV, SAV_OUVERT } from '../lib/constantes.js';
 import { Badge, Chargement, Erreur, Modal } from '../components/ui.jsx';
 import { CompteRenduForm } from './ComptesRendus.jsx';
 import { LienAgenda } from '../components/LienAgenda.jsx';
+import { memoriser, relire, erreurReseau, ROLES_HORS_LIGNE } from '../lib/horsLigne.js';
 
 /**
  * Écran du poseur : le matin, ses chantiers du jour ; un bouton pour y aller (Maps), un pour appeler le client,
@@ -20,6 +21,18 @@ export default function MaJournee() {
   const [rapportPour, setRapportPour] = useState(null);
   const debut = new Date(); debut.setHours(0, 0, 0, 0);
   const { data, erreur, chargement, recharger } = useDonnees(async () => {
+    try {
+      const r = await chargerJournee();
+      if (ROLES_HORS_LIGNE.includes(profil.role)) memoriser('majournee', profil.id, r);
+      return r;
+    } catch (e) {
+      // Pas de réseau sur le chantier : on montre la dernière version gardée sur l'appareil
+      const copie = erreurReseau(e) ? relire('majournee', profil.id) : null;
+      if (copie) return { ...copie.donnees, copieDu: copie.date };
+      throw e;
+    }
+  }, [profil.id]);
+  async function chargerJournee() {
     const moi = profil.id;
     const [evts, sav] = await Promise.all([
       q(supabase.from('evenements').select('*, chantiers(id, numero, intitule, adresse, code_postal, ville, lat, lng, clients(civilite, nom, prenom, telephone)), sav(telephone, client_nom, adresse)')
@@ -30,7 +43,7 @@ export default function MaJournee() {
     const { data: rapports } = await supabase.from('comptes_rendus').select('evenement_id').in('evenement_id', evts.map((e) => e.id).concat('00000000-0000-0000-0000-000000000000'));
     const faits = new Set((rapports || []).map((r) => r.evenement_id));
     return { evts: evts.map((e) => ({ ...e, rapport: faits.has(e.id) })), sav: sav.filter((s) => SAV_OUVERT(s.statut)) };
-  }, [profil.id]);
+  }
   useEffect(() => { const f = () => recharger(); window.addEventListener('lms:maj', f); return () => window.removeEventListener('lms:maj', f); }, [recharger]);
 
   const today = isoJour();
@@ -43,6 +56,7 @@ export default function MaJournee() {
         <div><h1>Bonjour {profil.prenom}</h1><p><span className="date">{jourLong(new Date())}</span> · {jour.length ? `${jour.length} chantier${jour.length > 1 ? 's' : ''} aujourd’hui` : 'aucun chantier aujourd’hui'}</p></div>
         <LienAgenda className="btn btn-secondaire" libelle="Mon agenda sur le téléphone" />
       </div>
+      {data?.copieDu && <div className="bandeau bandeau-alerte" role="status"><span><b>Hors connexion</b> : voici vos interventions telles qu’enregistrées le {new Date(data.copieDu).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. Elles se mettront à jour au retour du réseau.</span></div>}
       {erreur && <Erreur message={erreur} onReessayer={recharger} />}
       {rapportPour && (
         <Modal titre={`Rapport de fin de chantier — ${rapportPour.titre}`} onClose={() => setRapportPour(null)} large>
