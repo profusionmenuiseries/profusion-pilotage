@@ -48,3 +48,13 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 - 910 `tendance_carnet` (e-mail du lundi, Point du lundi) · 911 `liens_agenda` + fonction serveur `agenda` (flux iCalendar, jeton haché, révocable)
   · 912 `depots` (+ `stock_articles.depot_id`, `commandes.depot_id`, `transferer_stock`).
 - Mode hors connexion : `src/lib/horsLigne.js` (comptes terrain uniquement, copie 3 jours, effacée à la déconnexion).
+
+## Cloisonnement strict (913, 12/12/2026)
+
+- Aucun droit « administrateur réseau » ni « vue toutes sociétés » dans cette base : refusé par la base (contrainte
+  `profusion_aucun_droit_reseau`), `est_reseau()` répond toujours « non ». L'équipe ProFusion passe par la console (usage seulement).
+- Réglages communs (`parametres`, ligne 1) : aucune donnée d'entreprise (contrainte `profusion_reglages_communs_sans_donnees_societe`).
+- Test d'attaque du 12/12 (dirigeant d'une société fictive B contre la société A) : aucune lecture, écriture ni fonction n'a
+  donné accès aux données de A. À rejouer avant chaque mise en production (script dans l'historique : lecture de toutes
+  les tables/vues, changement de société affichée, élévation de droits, écritures, fonctions avec identifiants de A).
+

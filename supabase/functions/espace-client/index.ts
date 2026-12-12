@@ -1,6 +1,6 @@
 // LMS PILOTAGE — Espace client (lien sécurisé envoyé au client, sans compte)
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { nomEntreprise, LOGO_DEFAUT } from "./marque.ts";
+import { nomEntreprise, LOGO_DEFAUT, PROFUSION } from "./marque.ts";
 import { construirePdf, logoPng, eurFr, dateFr, type Bloc } from "./pdf.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, apikey, authorization, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -39,7 +39,9 @@ Deno.serve(async (req) => {
     const notifier = async (titre: string, message: string) => {
       const ids = new Set<string>([c.commercial_id, c.responsable_id].filter(Boolean));
       if (c.agence_id) {
-        const { data: d } = await admin.from("profils").select("id").eq("actif", true).eq("role", "direction").or(`admin_reseau.eq.true,agence_id.eq.${c.agence_id}`);
+        // ProFusion : uniquement la direction de la société du dossier (jamais d'autre adhérent)
+        const rq = admin.from("profils").select("id").eq("actif", true).eq("role", "direction");
+        const { data: d } = await (PROFUSION ? rq.eq("agence_id", c.agence_id) : rq.or(`admin_reseau.eq.true,agence_id.eq.${c.agence_id}`));
         (d || []).forEach((x) => ids.add(x.id));
       }
       for (const id of ids) await admin.from("notifications").insert({ user_id: id, titre, message, lien: `/chantiers/${c.id}` });

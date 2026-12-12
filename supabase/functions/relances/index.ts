@@ -68,7 +68,7 @@ async function notifier(admin: SupabaseClient, ids: (string | null)[], titre: st
   const set = new Set(ids.filter(Boolean) as string[]);
   // Direction (et accès aux chiffres) de l'agence concernée uniquement, plus l'administrateur réseau
   let rq = admin.from("profils").select("id").eq("actif", true).or(chiffres ? "role.eq.direction,acces_chiffres.eq.true" : "role.eq.direction");
-  if (agence) rq = rq.or(`admin_reseau.eq.true,agence_id.eq.${agence}`);
+  if (agence) rq = PROFUSION ? rq.eq("agence_id", agence) : rq.or(`admin_reseau.eq.true,agence_id.eq.${agence}`);
   else if (PROFUSION) rq = rq.eq("id", "00000000-0000-0000-0000-000000000000"); // sans société connue : personne d'autre que les personnes citées
   const { data: d } = await rq;
   (d || []).forEach((x) => set.add(x.id));
