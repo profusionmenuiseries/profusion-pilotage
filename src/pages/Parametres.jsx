@@ -11,6 +11,7 @@ import { Bouton, Champ, Modal, Chargement, EnTete, Onglets, Badge, useToast, use
 import CatalogueToiles from './CatalogueToiles.jsx';
 import { IntervenantsExternes, EquipesPose } from '../components/Intervenants.jsx';
 import { ModelesPlanning } from '../components/ModelesPlanning.jsx';
+import Connexions from '../components/Connexions.jsx';
 
 /** Profils proposés à la création d'un compte, du plus large au plus restreint */
 const PROFILS = [
@@ -47,8 +48,8 @@ export default function Parametres() {
   const cible = agenceActive || profil.agence_id || agences?.[0]?.id || null;
   // Le gérant d'une société franchisée règle sa société et son équipe ; le reste est commun au réseau
   const onglets = estReseau
-    ? [['societe', 'Ma société'], ['finances', 'Objectifs et finances'], ['revelhome', "Revel'Home"], ['envois', 'E-mails et SMS'], ['client', 'Espace client'], ['rdv', 'RDV en ligne'], ['equipe', 'Accès et équipe'], ['agences', 'Sociétés du réseau'], ['parcours', 'Parcours des dossiers'], ['toiles', 'Catalogue de toiles'], ['automatisations', 'Automatisations'], ['rapports', 'Rapports'], ['donnees', 'Données']]
-    : [['societe', 'Ma société'], ['revelhome', "Revel'Home"], ['equipe', 'Accès et équipe']];
+    ? [['societe', 'Ma société'], ['finances', 'Objectifs et finances'], ['revelhome', "Revel'Home"], ['connexions', 'Connexions'], ['envois', 'E-mails et SMS'], ['client', 'Espace client'], ['rdv', 'RDV en ligne'], ['equipe', 'Accès et équipe'], ['agences', 'Sociétés du réseau'], ['parcours', 'Parcours des dossiers'], ['toiles', 'Catalogue de toiles'], ['automatisations', 'Automatisations'], ['rapports', 'Rapports'], ['donnees', 'Données']]
+    : [['societe', 'Ma société'], ['revelhome', "Revel'Home"], ['connexions', 'Connexions'], ['equipe', 'Accès et équipe']];
   const [onglet, setOnglet] = useState('societe');
   return (
     <div>
@@ -65,6 +66,7 @@ export default function Parametres() {
       {onglet === 'societe' && <MaSociete />}
       {onglet === 'finances' && <Finances />}
       {onglet === 'revelhome' && <SynchroRevelhome key={cible} agenceId={estReseau ? cible : null} nomAgence={agences?.find((x) => x.id === cible)?.nom} />}
+      {onglet === 'connexions' && <Connexions key={cible} agenceId={cible} />}
       {onglet === 'envois' && <EnvoisEmailSms />}
       {onglet === 'client' && <EspaceClientParam />}
       {onglet === 'rdv' && <RdvEnLigne />}
