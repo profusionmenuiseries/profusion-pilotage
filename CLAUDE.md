@@ -57,4 +57,7 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 - Test d'attaque du 12/12 (dirigeant d'une société fictive B contre la société A) : aucune lecture, écriture ni fonction n'a
   donné accès aux données de A. À rejouer avant chaque mise en production (script dans l'historique : lecture de toutes
   les tables/vues, changement de société affichée, élévation de droits, écritures, fonctions avec identifiants de A).
+- 914 (12/12) : cohérence de société à l'écriture (`tg_coherence_societe` sur tâches, SAV, planning, comptes rendus, imports,
+  heures, non-conformités, métrés, demandes) : une ligne, son dossier, son client et les personnes désignées doivent être
+  de la même société. Testé : tous les rôles d'une société B refusés chez A, usage normal accepté.
 
