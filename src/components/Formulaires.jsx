@@ -143,6 +143,9 @@ export function SavForm({ sav, defauts = {}, onFini }) {
     urgence: 'normale', type: 'a_determiner', assigne_a: null, ...defauts, ...(sav || {}),
   }));
   const [envoi, setEnvoi] = useState(false);
+  // Fournisseurs connus, proposés à la saisie pour que les statistiques SAV regroupent bien
+  const [fournisseursConnus, setFournisseursConnus] = useState([]);
+  useEffect(() => { q(supabase.from('fournisseurs').select('nom').eq('actif', true).order('nom').limit(500)).then((l) => setFournisseursConnus(l.map((x) => x.nom))).catch(() => {}); }, []);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e?.target ? e.target.value : e }));
   const choisirChantier = (id) => {
     const c = chantiers.find((x) => x.id === id);
@@ -181,7 +184,7 @@ export function SavForm({ sav, defauts = {}, onFini }) {
       <Champ label="Adresse" large><input id="s-adr" value={f.adresse || ''} onChange={set('adresse')} /></Champ>
       <Champ label="N° chantier ou facture"><input id="s-ref" value={f.reference || ''} onChange={set('reference')} /></Champ>
       <Champ label="Produit concerné *"><input id="s-prod" value={f.produit} onChange={set('produit')} placeholder="Ex. : porte d'entrée alu" required /></Champ>
-      <Champ label="Marque / fournisseur"><input id="s-four" value={f.fournisseur || ''} onChange={set('fournisseur')} /></Champ>
+      <Champ label="Marque / fournisseur"><input id="s-four" list="s-four-liste" value={f.fournisseur || ''} onChange={set('fournisseur')} /><datalist id="s-four-liste">{fournisseursConnus.map((n) => <option key={n} value={n} />)}</datalist></Champ>
       <Champ label="Urgence">
         <div className="segments">
           {Object.entries(PRIORITES).map(([k, v]) => <button type="button" key={k} className={`seg seg-${v.ton} ${f.urgence === k ? 'choisi' : ''}`} onClick={() => set('urgence')(k)}>{v.label}</button>)}

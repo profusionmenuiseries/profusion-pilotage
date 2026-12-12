@@ -13,6 +13,7 @@ import { SavForm } from '../components/Formulaires.jsx';
 import { Commentaires, PiecesJointes, PadSignature, ImageStockee, Historique, televerser } from '../components/Partages.jsx';
 import { ListeNonConformites } from '../components/NonConformites.jsx';
 import { useActions } from '../components/Actions.jsx';
+import { SavStatistiques } from '../components/SavStatistiques.jsx';
 
 /** Date d'intervention positionnée au planning, d'un coup d'œil */
 function Intervention({ s }) {
@@ -95,9 +96,9 @@ export function SavListe() {
         </div>
       )}
       <div className="filtres"><input className="recherche" id="sav-recherche" placeholder="Rechercher : n°, client, produit, adresse, fournisseur…" value={recherche} onChange={(e) => setRecherche(e.target.value)} /></div>
-      <Onglets valeur={vue} onChange={setVue} options={[['ouverts', 'Ouverts', groupes.ouverts.length], ['urgents', 'Urgents', groupes.urgents.length], ['fournisseur', 'En attente fournisseur', groupes.fournisseur.length], ['resolus', 'Résolus / clôturés', groupes.resolus.length], ['tous', 'Tous', groupes.tous.length], ['nc', 'Non-conformités chantier']]} />
+      <Onglets valeur={vue} onChange={setVue} options={[['ouverts', 'Ouverts', groupes.ouverts.length], ['urgents', 'Urgents', groupes.urgents.length], ['fournisseur', 'En attente fournisseur', groupes.fournisseur.length], ['resolus', 'Résolus / clôturés', groupes.resolus.length], ['tous', 'Tous', groupes.tous.length], ['nc', 'Non-conformités chantier'], ...(voitChiffres ? [['stats', 'Statistiques']] : [])]} />
       {erreur && <Erreur message={erreur} onReessayer={recharger} />}
-      {vue === 'nc' ? <ListeNonConformites /> : chargement && !data ? <Chargement /> : groupes[vue].length === 0 ? <div className="carte"><Vide titre="Aucun SAV dans cette liste" /></div> : (
+      {vue === 'nc' ? <ListeNonConformites /> : vue === 'stats' ? (data ? <SavStatistiques savs={parAgence(data)} /> : <Chargement />) : chargement && !data ? <Chargement /> : groupes[vue].length === 0 ? <div className="carte"><Vide titre="Aucun SAV dans cette liste" /></div> : (
         <div className="table-zone">
           <table>
             <thead><tr><th>N°</th><th>Déclaré le</th><th>Client</th><th>Intervention</th><th>Produit</th><th>Urgence</th><th>Statut</th><th>Attribué à</th>{voitChiffres && <th className="num">Coût</th>}</tr></thead>
