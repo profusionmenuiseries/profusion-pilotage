@@ -61,3 +61,12 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
   heures, non-conformités, métrés, demandes) : une ligne, son dossier, son client et les personnes désignées doivent être
   de la même société. Testé : tous les rôles d'une société B refusés chez A, usage normal accepté.
 
+
+## Connexions logiciels (915 / LMS 091, 12/12/2026 — en attente de validation)
+
+- Paramètres > Connexions : chaque société enregistre sa clé API Revel'Home et sa clé connecteur ProDevis (ELCIA).
+- Table `connexions_agence` sans accès direct (RLS, aucun droit) ; clé chiffrée dans `vault.secrets` (`cnx_<service>_<agence>`),
+  jamais relisible par l'appli. RPC : `enregistrer_connexion`, `supprimer_connexion`, `etat_connexions` (sans la clé, direction de
+  la société + MFA) ; `cle_connexion` et `noter_test_connexion` réservées à `service_role` (fonctions serveur).
+- Test d'étanchéité du 12/12 (transaction annulée, deux sociétés fictives + un poseur + anonyme) : aucune lecture ni écriture croisée.
+- Branchement réel (appel des API Revel'Home / ProDevis) à écrire quand la documentation API sera reçue.
