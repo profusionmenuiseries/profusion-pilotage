@@ -10,6 +10,7 @@ import { useDonnees, useMedia } from '../lib/hooks.js';
 import { ajouterJours, debutSemaine, isoJour, heureFr, dateFr, jourLong, nomComplet, lienGps, lienWaze, dateHeureFr, semaineDe, versLocalInput } from '../lib/format.js';
 import { CATEGORIES_EVT, aCommercial } from '../lib/constantes.js';
 import { Bouton, Badge, Modal, Chargement, Erreur, EnTete, Avatar, useToast, useConfirm } from '../components/ui.jsx';
+import { LienAgenda } from '../components/LienAgenda.jsx';
 import { EvenementForm } from '../components/Formulaires.jsx';
 import { PiecesJointes, Commentaires } from '../components/Partages.jsx';
 import { useActions } from '../components/Actions.jsx';
@@ -121,6 +122,7 @@ export default function Planning() {
           </select>
           {mode === 'planner' && <label className="kf-btn kf-we"><input type="checkbox" checked={weekEnd} onChange={(e) => setWeekEnd(e.target.checked)} /> Week-end</label>}
           {voitTout && <button className="kf-btn kf-propositions" onClick={() => setPropositions(true)}><Sparkles size={15} /> Propositions de pose</button>}
+          <LienAgenda />
           <button className={`kf-btn ${nbFiltres ? 'kf-actif' : ''}`} onClick={() => setFiltres((x) => !x)}><SlidersHorizontal size={15} /> Filtres{nbFiltres ? ` (${nbFiltres})` : ''}</button>
         </div>
       </div>

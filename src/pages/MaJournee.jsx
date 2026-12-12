@@ -9,6 +9,7 @@ import { heureFr, isoJour, lienGps, lienWaze, jourLong, ajouterJours } from '../
 import { CATEGORIES_EVT, STATUT_SAV, SAV_OUVERT } from '../lib/constantes.js';
 import { Badge, Chargement, Erreur, Modal } from '../components/ui.jsx';
 import { CompteRenduForm } from './ComptesRendus.jsx';
+import { LienAgenda } from '../components/LienAgenda.jsx';
 
 /**
  * Écran du poseur : le matin, ses chantiers du jour ; un bouton pour y aller (Maps), un pour appeler le client,
@@ -40,6 +41,7 @@ export default function MaJournee() {
     <div>
       <div className="terrain-bonjour">
         <div><h1>Bonjour {profil.prenom}</h1><p><span className="date">{jourLong(new Date())}</span> · {jour.length ? `${jour.length} chantier${jour.length > 1 ? 's' : ''} aujourd’hui` : 'aucun chantier aujourd’hui'}</p></div>
+        <LienAgenda className="btn btn-secondaire" libelle="Mon agenda sur le téléphone" />
       </div>
       {erreur && <Erreur message={erreur} onReessayer={recharger} />}
       {rapportPour && (

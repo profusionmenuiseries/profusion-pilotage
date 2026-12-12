@@ -5,6 +5,8 @@ import { createClient } from '@supabase/supabase-js';
 const PROFUSION = import.meta.env.VITE_MARQUE === 'profusion';
 if (PROFUSION && !import.meta.env.VITE_SUPABASE_URL) throw new Error('ProFusion Pilotage : VITE_SUPABASE_URL manquant (base dédiée obligatoire).');
 const URL = import.meta.env.VITE_SUPABASE_URL || 'https://ivyaorkxieqtarhftoyv.supabase.co';
+/** Adresse de la base (pour les liens publics vers ses fonctions, ex. flux d'agenda) */
+export const URL_BASE = URL;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || (PROFUSION ? '' : 'sb_publishable_5vbV6gMm1CZ1vhXz2AHCyA_Mbq8r_0J');
 
 // Session expirée (« JWT expired », ex. onglet resté ouvert longtemps en arrière-plan) :
