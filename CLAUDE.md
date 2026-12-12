@@ -34,3 +34,17 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 - ⚠️ DÉVELOPPEMENT : double authentification DÉSACTIVÉE depuis le 12/12/2026 à la demande de Xavier (`parametres.mfa_obligatoire = false`).
   À réactiver AVANT toute donnée réelle ou ouverture à un adhérent : `update parametres set mfa_obligatoire = true where id = 1;`
   (l'ouverture d'un accès adhérent est bloquée par la base tant qu'elle est désactivée).
+
+## Règle de synchronisation avec LMS Pilotage (décision de Xavier, 12/12/2026)
+
+- Toute modification faite sur ProFusion Pilotage est aussi faite sur LMS Pilotage (dépôt `profusionmenuiseries/lms-pilotage`,
+  base `ivyaorkxieqtarhftoyv`), sauf ce qui est propre à ProFusion (double authentification, console réseau, marque).
+- LMS est en production avec de vraies données : uniquement des migrations additives, testées d'abord dans une transaction
+  annulée, avec test d'étanchéité ; mise en production après validation de Xavier (directive, point 6).
+- Migrations ProFusion `supabase/profusion/9xx_*.sql` ↔ migrations LMS `supabase/migrations/0xx_*.sql` (même contenu, sans `mfa_ok`).
+
+## Fonctions ajoutées le 12/12/2026
+
+- 910 `tendance_carnet` (e-mail du lundi, Point du lundi) · 911 `liens_agenda` + fonction serveur `agenda` (flux iCalendar, jeton haché, révocable)
+  · 912 `depots` (+ `stock_articles.depot_id`, `commandes.depot_id`, `transferer_stock`).
+- Mode hors connexion : `src/lib/horsLigne.js` (comptes terrain uniquement, copie 3 jours, effacée à la déconnexion).
