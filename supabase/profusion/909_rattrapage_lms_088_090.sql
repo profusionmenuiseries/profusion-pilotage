@@ -1,0 +1,3 @@
+-- Rattrapage sur la base ProFusion des corrections de sécurité faites sur LMS :
+-- supabase/migrations/088_securite_vues.sql, 089_revue_securite.sql, 090_agence_par_defaut.sql (appliquées telles quelles,
+-- sauf les search_path déjà posés par 901).

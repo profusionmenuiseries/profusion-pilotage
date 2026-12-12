@@ -1,0 +1,107 @@
+FACTURE 1138784488
+Client Fournisseur
+LES MENUISERIES DU SOLEIL SAS Berner SARL
+227 CHEMIN DES VERNEDE Z.I. Les Manteaux
+83600 FREJUS 14 rue Albert Berner
+France 89331 Saint Julien du Sault Cedex
+FR00: 830516597 France
+TVA: FR43830516597 TVA: FR61506950211
+SIREN: 830516597 SIREN: 506950211
+SIRET: 83051659700036 SIRET: 50695021100025
+Numéro de client: 1549757500
+Informations sur le document Adresse de livraison
+Numéro de facture: 1138784488 LES MENUISERIES DU SOLEIL SAS
+227 CHEMIN DES VERNEDE
+Nº commande: 5076239565
+83600 FREJUS
+Date de commande: 2026-09-09 France
+Votre Contact: service.client@berner.fr
+Devise: EUR
+Date Facture: 2026-09-10
+Référence client 3FTL1778-1
+Bon de livraison 8579179007
+Biens et services
+Pos. Désignation Article Nº d'article UP Quantité Prix unit. TVA % Prix
+10 DIST BOB DEV CENTR 01DB4501_01 243765 PCE 1 25,900000 20,00% 25,90
+20 ESS. MAINS DEV CTRL 01CI2095CE 243774-6 RO 6 3,200000 20,00% 19,20
+30 DISTR P.TOIL JUMBO 01DH5441_01 243763 PCE 1 0,000000 20,00% 0,00
+#AHH#Le prix de ce produit est EUR 59.60
+40 DOUBLE-FACE TRANSPAR 19MM 92847 RO 2 32,000000 20,00% 64,00
+10M
+50 CISAILLE IDEALE TOLE CPE A DR 49344 PCE 2 39,900000 20,00% 79,80
+60 SET CEINTURE 31PC EMB STD 219188 PCE 2 109,140000 20,00% 218,28
+25MM
++ eco-contribution (ABJ) 0,24
+- Remise (65%) -141,88
+70 FORET 338 TOPline SILVER 10 131339-5 PCE 10 11,940000 20,00% 119,40
+- Remise (50%) -59,70
+80 FORET 338 TOPline SILVER 12 131344 PCE 10 16,730000 20,00% 167,30
+- Remise (50%) -83,65
+90 FORET 338 TOPline SILVER 6 131289-10 PCE 10 5,500000 20,00% 55,00
+BERNER S.A.R.L. AU CAPITAL DE 5.100.000 EUR / R.C. Sens B 506 950 211 / SIRET 506 950 211 00025 - APE 4669B
+N° TVA : FR 61 506 950 211 / CODE OTAN : FA 1Y8 / COMMERZBANK - BIC : COBAFRPX - IBAN : FR76 1762 9000 0100 1138 0720 046 1 / 3
+FACTURE 1138784488
+Pos. Désignation Article Nº d'article UP Quantité Prix unit. TVA % Prix
+- Remise (50%) -27,50
+100 RUBAN MASQUAGE 80°C 50MM 50M 1032731-6 RO 6 6,560000 20,00% 39,36
+- Remise (30%) -11,81
+110 CHEVILLE BXFIX PLUS 14X70 1004357-30 PCE 30 0,230667 20,00% 6,92
++ eco-contribution (PMCB) 0,01
+120 CUTTER ALU SOFT 18MM 405732 PCE 2 25,060000 20,00% 50,12
++ eco-contribution (ABJ) 0,08
+- Remise (35%) -17,54
+130 LAME CASSABLE CUTTER 857386-10 PCE 20 0,380000 20,00% 7,60
+100X18MM
++ eco-contribution (ABJ) 0,01
+140 CLASSICFIX 6X30 <> 51896-100 PCE 100 0,016300 20,00% 1,63
++ eco-contribution (PMCB) 0,01
+150 BALAI COCO 38CM DOUILLE A VIS 210248 PCE 2 13,060000 20,00% 26,12
+- Remise (30%) -7,84
+160 MANCHE BOIS 130CM Ø24MM VIS 210266 PCE 2 3,990000 20,00% 7,98
+170 POCHE 7 T.VDE F/PH/PZ 1002410 AS 2 0,000000 20,00% 0,00
+#AHH#Le prix de ce produit est EUR 100.10
+180 CISEAU A BOIS MANCHE 366828 PCE 1 50,220000 20,00% 50,22
+BIMAT30MM
++ eco-contribution (ABJ) 0,13
+- Remise (35%) -17,58
+190 CISEAU A BOIS MANCHE 366825 PCE 1 45,030000 20,00% 45,03
+BIMAT20MM
++ eco-contribution (ABJ) 0,09
+- Remise (35%) -15,76
+200 CISEAU A BOIS MANCHE 366829 PCE 1 51,950000 20,00% 51,95
+BIMAT40MM
++ eco-contribution (ABJ) 0,16
+- Remise (35%) -18,18
+210 RIVETEUSE BACBR 14,4V/2.0AH 339086 PCE 1 699,000000 20,00% 699,00
++ eco-contribution (DEEE) 0,32
++ eco-contribution (Batterie) 0,32
+220 PULVE NETTOYANT ALCALIN 1,5L 1032205 PCE 2 28,910000 20,00% 57,82
++ eco-contribution (ABJ) 0,25
+230 EASYCLAS. FP TX20 5,0x80/44 ZI 87057-200 PCE 600 0,070600 20,00% 42,36
+BERNER S.A.R.L. AU CAPITAL DE 5.100.000 EUR / R.C. Sens B 506 950 211 / SIRET 506 950 211 00025 - APE 4669B
+N° TVA : FR 61 506 950 211 / CODE OTAN : FA 1Y8 / COMMERZBANK - BIC : COBAFRPX - IBAN : FR76 1762 9000 0100 1138 0720 046 2 / 3
+FACTURE 1138784488
+Pos. Désignation Article Nº d'article UP Quantité Prix unit. TVA % Prix
++ eco-contribution (PMCB) 0,02
+- Remise (40%) -16,94
+Remarque
+Veuillez telecharger nos dernieres fiches de données de securite(y compris les nouvelles coordonnees) depuisnotre site internet
+www.berner.fr Facturation de TVA au taux de 10,0%, autorisation n° A457V05112T/246 du 01.01.2026 au 31.12.2026. À compter
+du 1er septembre 2026, la facturation électronique deviendra obligatoire en France, entraînant des évolutions dans la gestion de
+vos factures avec BERNER. Consultez toutes les informations via : https://shop.berner.eu/fr-fr/e-invoicing https://shop.berner.eu/fr-
+fr/conditions-generales-de-vente
+TVA Détails
+Catégorie Montant de base TVA Total Pas de frais
+AA (20.00%) 1.418,25 283,65
+1.418,25 283,65 1.701,90
+Référence de paiement Montant total dû
+1138784488 1.701,90
+Mode de paiement Date d'échéance de paiement
+Payable à 30 jours, soit jusqu'au 10.10.2026 par traite directe 10.10.2026
+##PMT##En cas de retard de paiement, une indemnité forfaitaire de 40 EUR pour frais de recouvrement sera appliquée conformément à l'article
+L.441-10 du Code de commerce.
+##PMD##Pénalités de retard au taux légal en vigueur applicable à compter du jour suivant la date d'échéance.
+##AAB##Pas d'escompte pour paiement anticipé.
+##ABC##https://shop.berner.eu/fr-fr/conditions-generales-de-vente
+BERNER S.A.R.L. AU CAPITAL DE 5.100.000 EUR / R.C. Sens B 506 950 211 / SIRET 506 950 211 00025 - APE 4669B
+N° TVA : FR 61 506 950 211 / CODE OTAN : FA 1Y8 / COMMERZBANK - BIC : COBAFRPX - IBAN : FR76 1762 9000 0100 1138 0720 046 3 / 3

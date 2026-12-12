@@ -1,0 +1,3 @@
+-- 029 (appliquée sur Supabase) : tables compte_resultat (montants mensuels par poste et par agence)
+-- et compte_resultat_annee (taux de marge, charges variables, année de référence), réservées aux administrateurs.
+-- Reprise du tableau de bord Excel 2026 de l'agence de Fréjus.

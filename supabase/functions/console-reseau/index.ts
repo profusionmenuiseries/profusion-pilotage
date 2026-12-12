@@ -1,0 +1,132 @@
+// PROFUSION PILOTAGE — Console ProFusion : ouverture, suspension et suivi d'usage des accès adhérents.
+// Réservée aux opérateurs ProFusion (table operateurs_console) ou à ProFusion Connect (clé partagée CLE_CONNECT).
+// La console ne lit JAMAIS les clients, dossiers ou chiffres d'un adhérent : seulement l'usage (comptes, connexions, volumes).
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { SITE, APPLI, mfaManquant, MSG_MFA } from "./marque.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cle-connect",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+const t = (v: unknown, n = 200) => (typeof v === "string" ? v.trim().slice(0, n) : "") || null;
+const FORMULES = ["decouverte", "essor", "premium"];
+
+function motDePasse() {
+  const a = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  const o = crypto.getRandomValues(new Uint8Array(12));
+  return Array.from(o, (x) => a[x % a.length]).join("") + "!";
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const body = await req.json().catch(() => ({}));
+
+    // Qui appelle : ProFusion Connect (clé serveur) ou un opérateur connecté
+    let operateur: string | null = null;
+    const cle = req.headers.get("x-cle-connect");
+    const cleAttendue = Deno.env.get("CLE_CONNECT");
+    const viaConnect = !!cle && !!cleAttendue && cle === cleAttendue;
+    if (!viaConnect) {
+      const jwt = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
+      const { data: u } = await admin.auth.getUser(jwt);
+      if (!u?.user) return json({ error: "Session invalide, reconnectez-vous." }, 401);
+      if (await mfaManquant(jwt)) return json({ error: MSG_MFA, mfa: true }, 403);
+      const { data: op } = await admin.from("operateurs_console").select("user_id").eq("user_id", u.user.id).maybeSingle();
+      if (body.action === "moi") return json({ operateur: !!op });
+      if (!op) return json({ error: "Console réservée à l'équipe ProFusion." }, 403);
+      operateur = u.user.id;
+    }
+
+    // Comptes (auth) de tous les collaborateurs d'une société
+    const comptesSociete = async (societe: string) => {
+      const { data: ag } = await admin.from("agences").select("id").eq("societe_id", societe);
+      const ids = (ag || []).map((a) => a.id);
+      if (!ids.length) return [];
+      const { data: p } = await admin.from("profils").select("id").in("agence_id", ids);
+      return (p || []).map((x) => x.id);
+    };
+
+    if (body.action === "lister") {
+      const { data, error } = await admin.rpc("usage_adherents");
+      if (error) return json({ error: error.message }, 500);
+      return json({ adherents: data || [] });
+    }
+
+    if (body.action === "ouvrir") {
+      const nomSociete = t(body.societe, 160);
+      const email = t(body.email, 160)?.toLowerCase();
+      if (!nomSociete || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Nom de la société et e-mail du dirigeant obligatoires." }, 400);
+      const formule = FORMULES.includes(body.formule) ? body.formule : null;
+      if (body.reference_connect) {
+        const { data: deja } = await admin.from("adherents_acces").select("societe_id").eq("reference_connect", String(body.reference_connect)).maybeSingle();
+        if (deja) return json({ error: "Cet adhérent a déjà un accès.", societe_id: deja.societe_id }, 409);
+      }
+      const { data: soc, error: e1 } = await admin.from("societes").insert({ nom: nomSociete, siret: t(body.siret, 20), adresse: t(body.adresse) }).select("id").single();
+      if (e1) return json({ error: e1.message }, 400);
+      const { data: ag, error: e2 } = await admin.from("agences").insert({ nom: t(body.agence, 120) || nomSociete, adresse: t(body.adresse), societe_id: soc.id }).select("id").single();
+      if (e2) { await admin.from("societes").delete().eq("id", soc.id); return json({ error: e2.message }, 400); }
+      await admin.from("parametres_agence").upsert({
+        agence_id: ag.id, raison_sociale: nomSociete, adresse: t(body.adresse), telephone: t(body.telephone, 40), email, siret: t(body.siret, 20),
+        titulaire_compte: nomSociete, acompte_pct: 30, attestation_tva_actif: true,
+      }, { onConflict: "agence_id" });
+      const mdp = motDePasse();
+      const { data: compte, error: e3 } = await admin.auth.admin.createUser({
+        email, password: mdp, email_confirm: true,
+        app_metadata: { role: "direction", agence_id: ag.id },
+        user_metadata: { prenom: t(body.prenom, 80) || "", nom: t(body.nom, 80) || "", telephone: t(body.telephone, 40) },
+      });
+      if (e3) {
+        await admin.from("parametres_agence").delete().eq("agence_id", ag.id);
+        await admin.from("agences").delete().eq("id", ag.id);
+        await admin.from("societes").delete().eq("id", soc.id);
+        return json({ error: e3.message.includes("already") ? "Un compte existe déjà avec cet e-mail." : e3.message }, 400);
+      }
+      await admin.from("profils").update({ role: "direction", actif: true, agence_id: ag.id, acces_chiffres: true }).eq("id", compte.user.id);
+      await admin.from("adherents_acces").insert({
+        societe_id: soc.id, statut: "actif", formule, reference_connect: t(body.reference_connect, 80), contact_email: email, ouvert_par: operateur,
+      });
+      const message = `Bonjour ${t(body.prenom, 80) || ""},\n\nVotre appli de gestion ${APPLI} est ouverte pour ${nomSociete}.\n\nAdresse : ${SITE}\nIdentifiant : ${email}\nMot de passe provisoire : ${mdp}\n\nÀ la première connexion, changez votre mot de passe dans « Mon compte », renseignez votre logo et vos coordonnées dans Paramètres, puis créez les comptes de votre équipe.\n\nL'équipe ProFusion`;
+      return json({ ok: true, societe_id: soc.id, agence_id: ag.id, identifiant: email, mot_de_passe: mdp, message, site: SITE });
+    }
+
+    if (body.action === "suspendre" || body.action === "reactiver") {
+      const societe = String(body.societe_id || "");
+      if (!/^[0-9a-f-]{36}$/.test(societe)) return json({ error: "Adhérent inconnu." }, 400);
+      const actif = body.action === "reactiver";
+      for (const id of await comptesSociete(societe)) await admin.auth.admin.updateUserById(id, { ban_duration: actif ? "none" : "876000h" });
+      await admin.from("adherents_acces").upsert({ societe_id: societe, statut: actif ? "actif" : "suspendu", suspendu_le: actif ? null : new Date().toISOString() }, { onConflict: "societe_id" });
+      return json({ ok: true, statut: actif ? "actif" : "suspendu" });
+    }
+
+    if (body.action === "formule") {
+      const societe = String(body.societe_id || "");
+      if (!/^[0-9a-f-]{36}$/.test(societe) || !FORMULES.includes(body.formule)) return json({ error: "Paramètres invalides." }, 400);
+      await admin.from("adherents_acces").upsert({ societe_id: societe, formule: body.formule }, { onConflict: "societe_id" });
+      return json({ ok: true });
+    }
+
+    // Dirigeant d'adhérent qui a perdu son téléphone : l'opérateur retire son 2e facteur (à réactiver à la prochaine connexion)
+    if (body.action === "reinitialiser_mfa") {
+      if (!operateur) return json({ error: "Réservé aux opérateurs ProFusion." }, 403);
+      const societe = String(body.societe_id || "");
+      const email = t(body.email, 160)?.toLowerCase();
+      if (!/^[0-9a-f-]{36}$/.test(societe) || !email) return json({ error: "Adhérent et e-mail du compte obligatoires." }, 400);
+      const ids = await comptesSociete(societe);
+      const { data: p } = ids.length ? await admin.from("profils").select("id").in("id", ids).eq("email", email) : { data: [] };
+      const cible = p?.[0]?.id;
+      if (!cible) return json({ error: "Aucun compte avec cet e-mail chez cet adhérent." }, 404);
+      const { data: f, error: fe } = await admin.auth.admin.mfa.listFactors({ userId: cible });
+      if (fe) return json({ error: fe.message }, 400);
+      for (const x of f?.factors || []) await admin.auth.admin.mfa.deleteFactor({ userId: cible, id: x.id });
+      return json({ ok: true });
+    }
+
+    return json({ error: "Action inconnue." }, 400);
+  } catch (e) {
+    return json({ error: "Erreur serveur : " + (e as Error).message }, 500);
+  }
+});

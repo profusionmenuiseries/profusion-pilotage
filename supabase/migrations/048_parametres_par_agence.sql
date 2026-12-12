@@ -1,0 +1,2 @@
+-- Appliquée via l'outil de migration (048_parametres_par_agence) : réglages propres à chaque agence (parametres_agence.reglages),
+-- fonctions parametres_agence_effectifs, parametres_de, enregistrer_reglages ; parametres_generaux et tg_chantier_automatisations par agence.

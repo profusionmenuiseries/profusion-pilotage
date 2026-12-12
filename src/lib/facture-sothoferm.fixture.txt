@@ -1,0 +1,60 @@
+du 31/10/2026
+FACTURE F61817233
+Page 1
+Client Représentant Expédition
+83269 EG TRAUD
+Poids Nature Payeur
+25.84 DIR 83269
+Adresse du client Adresse de facturation
+LES MENUISERIES DU SOLEIL LES MENUISERIES DU SOLEIL
+PROFUSION FREJUS PROFUSION FREJUS
+227 RUE DE LA VERNEDE 227 RUE DE LA VERNEDE
+83600 FREJUS 83600 FREJUS
+France France
+FR43830516597
+FR43830516597
+LIG REFERENCE DESIGNATION QTE REMISE PU NET MONTANT HT
+Notre livraison L100987608 du 30/10/2026
+Réf.client MALUSKI Commande C101016495 du 14/10/2026
+Contremarque MALUSKI
+VOLET JUPITER SAPIN 27 mm
+AVEC BARRES & ECHARPES POSEES
+FERRAGE ACIER NOIR D 14 Q DE CARPE POSE
+GONDS A SCELLEMENT CHIMIQUE ACIER NOIR
+ARRETS MARSEILL. A VISSER + BUTEE en ACIER NOIR
+PREPEINTURE BLANCHE
+BOIS CERTIFIE PEFC 70%
+CHAINE DE CONTROLE N° QUAL-PEFC-COC-10490
+RESISTANCE THERM. ADDITIONNELLE : 0.23 m².K/W
+1 JUPITER VOLET JUPITER SAPIN DU NORD 27 mm 1 U 63.00 % 322.296 322.30
+VOLET JUPITER SAPIN 27 mm 5.00 %
+2165 Ht MACONNERIE,cote fab = 2155
+905 Lg MACONNERIE,cote fab = 895
+1 VANTAIL Gauche.
+QTE Pent/VTL: 3 BARRES ET 3
+PENTURES PAR VANTAIL
+SERRURE 2 PTS (BOIS) ZINGUE POSEE
+Axes . 1970 1077 .... 185
+ALLEGE (NON PRECISEE) DE 0 /
+HAUTEUR COND. 1325
+FEUIL. COTES/HAUT/BAS|DEPORT =>
+=======> 00 / 00 / 00| 35
+SANS COUVRE JOINT
+0613003 Eco contribution 0.280 0.28
+Base Taux Montant
+NET FACTURE 322.30
+Eco contribution 0.28
+MONTANT HT 322.58
+Tva 20.0 % 322.58 20.00 64.52
+NET A PAYER 387.10
+Net à payer en EUR 387.10
+Domiciliation CREDIT AGRICOLE COTE D'AZUR PUGET
+Echéance Règlement Net à payer
+30/11/2026 LCR DIRECTE 30 J/ FACTURE 387.10
+IBAN - FR76 1189 9003 2000 0200 0564 557 / BIC - CMCIFR2A / NANTES SIRET - 34772148200011 TVA - FR 74347721482
+RESERVE DE PROPRIETE : L'acquéreur ne devient propriétaire des marchandises qu'après règlement de l'intégralité du prix de ses accessoires.
+A défaut du paiement d'une seule échéance, le vendeur pourra purement et simplement, sans qu'il soit besoin d'une mise en demeure, reprendre les produits objets de
+la vente. Loi 92-1442 du 31/12/92 - Toutes nos factures sont payables selon nos accords. Taux d'escompte pour paiement anticipé : 0 Intérêts de retard : 1,5 fois le taux
+légal. Toute différence de règlement entrainera régularisation de la TVA.
+Une somme forfaitaire de 40 € au titre d’une indemnité pour frais de recouvrement sera appliquée pour tout retard de règlement. (Décret N° 2012-1115 du 02/10/2012, JO
+du 4)

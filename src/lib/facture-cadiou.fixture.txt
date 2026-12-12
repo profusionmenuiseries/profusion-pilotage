@@ -1,0 +1,36 @@
+FACTURE
+N° : 248036
+Route de Douarnenez Tél. 02 98 91 73 01
+Date : 01/11/2026
+29180LOCRONAN Fax. 02 98 91 79 50
+Maison Cadiou - SAS - Capital : 5 000 000 € AU CAPITAL D
+@@TAI | 100 | 248036 | 030370 | LES MENUISERIES DU SOLEIL | eyssine@novaconseils.fr | 32 | 20261103 | 000 | 634.2 | H30407 | 030370
+AR : Adresse de Livraison Adresse de facturation
+LES MENUISERIES DU SOLEIL LES MENUISERIES DU SOLEIL LES MENUISERIES DU SOLEIL
+227 RUE DE LA VERNEDE 227 RUE DE LA VERNEDE 227 RUE DE LA VERNEDE
+83600 FREJUS 83600 FREJUS 83600 FREJUS
+TVA : FR43830516597 FRANCE
+SIRET : 83051659700036 FRANCE
+Code Client : 030370 TVA : FR43830516597 FacturX SIREN
+Tél. 04 94 40 01 24
+Type : 5
+Page 1
+Cde : H30407 / 002 BL : 238267 Date : 26/10/2026
+Ref Client : GADOUAIS
+Base Logistique : Janneyrias Transporteur : Cadiou Transport Tournée : LYON DN-090-WC
+Code Désignation Qté UN Prix Unit Remise % PU Net Total Net
+HT582073 9016C HABILLAGE TECHNIQUE 1,00 UN 1 057,00 -50,00 528,50 528,50
+BRODIRI .
+Nom. Douanière : 7610 10 00
+@@TAI | 100 | 248036 | 030370 | LES MENUISERIES DU SOLEIL | eyssine@novaconseils.fr | 32 | 20261103 | 000 | 634.2 | H30407 | 030370 | FAC1
+Conditions de règlement : Montant Total Brut 528,50
+REGL : Virement à réception
+Montant HT EUR 528,50
+2 Taux 20 % EUR 105,70
+Nombre de colis :
+TOTAL TTC EUR 634,20
+Poids net : 12 Kgs
+Acpte à déduire : EUR 634,20
+Reste à Payer : EUR 0,00
+Siège Social:Route de Douarnenez 29180 LOCRONAN- FRANCE - Tél : 02.98.91.73.01
+N° SIRET : 316 973 312 00010 - N° de TVA : FR 42 316 973 312 - EORI FR 316 973 312 00010

@@ -1,0 +1,2 @@
+-- Appliquée via MCP : norm_nom(), trigger evt_intervenants_comptes (nom d'intervenant -> compte LMS de l'agence),
+-- trigger profil_rattacher_evts (nouveau compte : ses rendez-vous saisis à son nom lui sont rattachés) + rattrapage.

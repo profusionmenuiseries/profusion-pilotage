@@ -1,0 +1,2 @@
+-- Appliquée via MCP : tg_chantier_etape refuse qu'une synchro (auth.uid() null) passe en Fin de chantier
+-- un dossier dont une pose est encore à venir au planning.

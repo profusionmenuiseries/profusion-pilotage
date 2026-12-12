@@ -1,0 +1,2 @@
+-- Temps de pose estimé par le métreur (metres.entete.temps.heures) repris dans chantiers.heures_prevues à la validation du métré
+-- (fonction valider_metre mise à jour via l'outil de migration)

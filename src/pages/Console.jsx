@@ -1,0 +1,154 @@
+// PROFUSION PILOTAGE — Console de l'équipe ProFusion
+// Ouvrir l'appli à un adhérent, suspendre / réactiver son accès, suivre l'usage.
+// Aucune donnée client ni aucun chiffre d'un adhérent n'est visible ici : seulement l'usage.
+import { useEffect, useState } from 'react';
+import { LogOut, Plus, RefreshCw, Copy, Mail } from 'lucide-react';
+import { supabase } from '../lib/supabase.js';
+import { useAuth } from '../lib/auth.jsx';
+import { MARQUE } from '../lib/marque.js';
+import { Bouton, Champ, Chargement, Modal, useToast } from '../components/ui.jsx';
+import Connexion from './Connexion.jsx';
+
+async function console_(action, corps = {}) {
+  const { data, error } = await supabase.functions.invoke('console-reseau', { body: { action, ...corps } });
+  if (error) {
+    let m = error.message;
+    try { const j = await error.context.json(); if (j?.error) m = j.error; } catch { /* */ }
+    throw new Error(m);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+const FORMULES = { decouverte: 'Découverte', essor: 'Essor', premium: 'Premium' };
+const dateFr = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+
+export default function Console() {
+  const auth = useAuth();
+  const [operateur, setOperateur] = useState(null);
+  useEffect(() => { console_('moi').then((r) => setOperateur(!!r.operateur), () => setOperateur(false)); }, []);
+  if (operateur === null) return <div className="plein-ecran"><Chargement /></div>;
+  if (!operateur) return <Connexion inactif />;
+  return <TableauConsole onDeconnexion={auth.deconnexion} />;
+}
+
+function TableauConsole({ onDeconnexion }) {
+  const toast = useToast();
+  const [liste, setListe] = useState(null);
+  const [ouvrir, setOuvrir] = useState(false);
+  const [resultat, setResultat] = useState(null);
+  const [filtre, setFiltre] = useState('');
+  const charger = () => console_('lister').then((r) => setListe(r.adherents), (e) => toast(e.message, 'erreur'));
+  useEffect(() => { charger(); }, []);
+
+  const basculer = async (a) => {
+    const action = a.statut === 'suspendu' ? 'reactiver' : 'suspendre';
+    if (action === 'suspendre' && !window.confirm(`Suspendre l'accès de ${a.societe} ? Tous ses comptes seront bloqués (ses données sont conservées).`)) return;
+    try { await console_(action, { societe_id: a.societe_id }); toast(action === 'suspendre' ? 'Accès suspendu' : 'Accès réactivé'); charger(); } catch (e) { toast(e.message, 'erreur'); }
+  };
+  const changerFormule = async (a, formule) => {
+    try { await console_('formule', { societe_id: a.societe_id, formule }); charger(); } catch (e) { toast(e.message, 'erreur'); }
+  };
+
+  const visibles = (liste || []).filter((a) => !filtre || a.societe.toLowerCase().includes(filtre.toLowerCase()));
+  const actifs7j = (liste || []).filter((a) => a.derniere_connexion && Date.now() - new Date(a.derniere_connexion) < 7 * 86400000).length;
+
+  return (
+    <div style={{ maxWidth: 1180, margin: '0 auto', padding: '24px 18px' }}>
+      <header style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20 }}>
+        <img src={MARQUE.logo} alt={MARQUE.appli} style={{ height: 46 }} />
+        <div style={{ flex: 1 }}>
+          <h1 style={{ margin: 0, fontSize: 22 }}>Console ProFusion</h1>
+          <p className="discret" style={{ margin: 0 }}>Accès des adhérents à l’appli de gestion — usage uniquement, aucune donnée client ni chiffre.</p>
+        </div>
+        <Bouton variante="secondaire" onClick={charger}><RefreshCw size={16} /> Actualiser</Bouton>
+        <Bouton onClick={() => setOuvrir(true)}><Plus size={16} /> Ouvrir un accès</Bouton>
+        <button className="icone-btn" onClick={onDeconnexion} title="Se déconnecter" aria-label="Se déconnecter"><LogOut size={18} /></button>
+      </header>
+
+      <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
+        <div className="carte" style={{ padding: '12px 18px' }}><strong style={{ fontSize: 22 }}>{liste?.length ?? '…'}</strong><div className="discret">adhérents équipés</div></div>
+        <div className="carte" style={{ padding: '12px 18px' }}><strong style={{ fontSize: 22 }}>{liste ? actifs7j : '…'}</strong><div className="discret">connectés ces 7 jours</div></div>
+        <div className="carte" style={{ padding: '12px 18px' }}><strong style={{ fontSize: 22 }}>{liste ? liste.filter((a) => a.statut === 'suspendu').length : '…'}</strong><div className="discret">accès suspendus</div></div>
+        <input placeholder="Rechercher un adhérent…" value={filtre} onChange={(e) => setFiltre(e.target.value)} style={{ marginLeft: 'auto', minWidth: 240 }} />
+      </div>
+
+      {!liste ? <Chargement /> : (
+        <div className="table-zone">
+          <table>
+            <thead><tr><th>Adhérent</th><th>Formule</th><th>Ouvert le</th><th>Comptes actifs</th><th>Dernière connexion</th><th>Dossiers créés (30 j)</th><th>RDV planifiés (30 j)</th><th>Accès</th></tr></thead>
+            <tbody>
+              {visibles.length === 0 && <tr><td colSpan={8} className="discret">Aucun adhérent pour l’instant. Cliquez sur « Ouvrir un accès ».</td></tr>}
+              {visibles.map((a) => (
+                <tr key={a.societe_id}>
+                  <td><strong>{a.societe}</strong><div className="discret">{a.contact_email || ''}</div></td>
+                  <td>
+                    <select value={a.formule || ''} onChange={(e) => changerFormule(a, e.target.value)} aria-label="Formule">
+                      <option value="" disabled>—</option>
+                      {Object.entries(FORMULES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                    </select>
+                  </td>
+                  <td>{dateFr(a.ouvert_le)}</td>
+                  <td>{a.comptes_actifs}</td>
+                  <td>{a.derniere_connexion ? dateFr(a.derniere_connexion) : <span className="discret">jamais</span>}</td>
+                  <td>{a.dossiers_30j}</td>
+                  <td>{a.evenements_30j}</td>
+                  <td><Bouton variante={a.statut === 'suspendu' ? 'primaire' : 'secondaire'} onClick={() => basculer(a)}>{a.statut === 'suspendu' ? 'Réactiver' : 'Suspendre'}</Bouton></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {ouvrir && <OuvrirAcces onFermer={() => setOuvrir(false)} onOuvert={(r) => { setOuvrir(false); setResultat(r); charger(); }} />}
+      {resultat && <AccesCree r={resultat} onFermer={() => setResultat(null)} />}
+    </div>
+  );
+}
+
+function OuvrirAcces({ onFermer, onOuvert }) {
+  const toast = useToast();
+  const [f, setF] = useState({ societe: '', siret: '', adresse: '', telephone: '', prenom: '', nom: '', email: '', formule: 'decouverte' });
+  const [envoi, setEnvoi] = useState(false);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const valider = async (e) => {
+    e.preventDefault(); setEnvoi(true);
+    try { onOuvert(await console_('ouvrir', f)); } catch (err) { toast(err.message, 'erreur'); }
+    setEnvoi(false);
+  };
+  return (
+    <Modal titre="Ouvrir l’appli de gestion à un adhérent" onClose={onFermer}>
+      <form className="formulaire" onSubmit={valider}>
+        <Champ label="Société *" large><input id="co-soc" value={f.societe} onChange={set('societe')} required /></Champ>
+        <Champ label="SIRET"><input id="co-siret" value={f.siret} onChange={set('siret')} /></Champ>
+        <Champ label="Formule ProFusion">
+          <select id="co-formule" value={f.formule} onChange={set('formule')}>{Object.entries(FORMULES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        </Champ>
+        <Champ label="Adresse" large><input id="co-adr" value={f.adresse} onChange={set('adresse')} /></Champ>
+        <Champ label="Prénom du dirigeant"><input id="co-prenom" value={f.prenom} onChange={set('prenom')} /></Champ>
+        <Champ label="Nom du dirigeant"><input id="co-nom" value={f.nom} onChange={set('nom')} /></Champ>
+        <Champ label="E-mail du dirigeant *" aide="Ce sera son identifiant de connexion."><input id="co-email" type="email" value={f.email} onChange={set('email')} required /></Champ>
+        <Champ label="Téléphone"><input id="co-tel" value={f.telephone} onChange={set('telephone')} /></Champ>
+        <div className="actions-bas"><Bouton variante="secondaire" type="button" onClick={onFermer}>Annuler</Bouton><Bouton type="submit" disabled={envoi}>{envoi ? 'Ouverture…' : 'Ouvrir l’accès'}</Bouton></div>
+      </form>
+    </Modal>
+  );
+}
+
+function AccesCree({ r, onFermer }) {
+  const toast = useToast();
+  const copier = () => navigator.clipboard?.writeText(r.message).then(() => toast('Message copié'), () => null);
+  const mailto = `mailto:${encodeURIComponent(r.identifiant)}?subject=${encodeURIComponent(`Votre accès ${MARQUE.appli}`)}&body=${encodeURIComponent(r.message)}`;
+  return (
+    <Modal titre="Accès ouvert" onClose={onFermer}>
+      <p>Le compte dirigeant est créé. Transmettez-lui ces identifiants (le mot de passe provisoire ne sera plus affiché ensuite) :</p>
+      <textarea readOnly rows={12} value={r.message} style={{ width: '100%' }} onFocus={(e) => e.target.select()} />
+      <div className="actions-bas">
+        <Bouton variante="secondaire" onClick={copier}><Copy size={16} /> Copier</Bouton>
+        <a className="btn btn-secondaire" href={mailto}><Mail size={16} /> Envoyer par e-mail</a>
+        <Bouton onClick={onFermer}>Terminé</Bouton>
+      </div>
+    </Modal>
+  );
+}

@@ -1,0 +1,2 @@
+-- Rapport hebdomadaire par société (p_agence) + encaissements Revel'Home ; appliquée via MCP (voir historique Supabase)
+-- Signature : rapport_hebdo(p_lundi date default lundi de la semaine passée, p_agence uuid default null)

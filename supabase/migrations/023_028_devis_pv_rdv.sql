@@ -1,0 +1,5 @@
+-- 023 à 028 (appliquées sur Supabase) : devis multiples signés séparément, réglages espace client,
+-- PV de réception, prise de RDV en ligne, vue terrain enrichie, dossier « attestations »
+-- Voir l'historique des migrations Supabase pour le détail exact :
+--   023_devis_pv_rdv, 024_parametres_generaux_pv, 025_terrain_pv, 026_terrain_pv_colonnes,
+--   027_devis_montant_prive, 028_dossier_attestations

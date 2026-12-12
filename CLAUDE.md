@@ -1,0 +1,36 @@
+# ProFusion Pilotage — règles du projet
+
+Appli de gestion mise à disposition des adhérents du réseau ProFusion. Totalement indépendante de LMS Pilotage :
+base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, données jamais partagées avec LMDS.
+
+## Directive permanente sécurité, RGPD et qualité (décision de Xavier Maltzeff, déc. 2026)
+
+1. **Priorité** : la sécurité (OWASP Top 10, OWASP ASVS niveau 2, recommandations ANSSI), la conformité RGPD/CNIL et la qualité
+   passent avant la vitesse, l'esthétique et les nouvelles fonctions.
+2. **Comptes** : MFA obligatoire pour tout compte administrateur (opérateurs de la console ProFusion, dirigeants d'adhérents).
+3. **Cloisonnement** : chaque adhérent ne voit que ses données. Le cloisonnement est appliqué **dans la base (RLS)** et
+   **côté serveur (fonctions)**, jamais seulement dans l'interface. La société d'une ligne est déduite par la base, jamais
+   fournie par le navigateur. Tout nouveau tableau : RLS + politique restrictive `cloisonnement_vue` + test d'étanchéité
+   entre deux sociétés fictives avant mise en production.
+4. **Hébergement** : dans l'UE de préférence (Supabase eu-west-3). Tout sous-traitant qui traite des données d'adhérents
+   (e-mail, SMS, IA…) doit être identifié et figurer au registre / contrat de sous-traitance.
+5. **Secrets** : aucun secret dans le code, les logs, le frontend ou les messages de commit. Clés dans le coffre Supabase
+   (vault) ou les secrets des fonctions. Seule la clé publique (publishable) est dans le frontend.
+6. **Production** : aucune opération destructive ni modification sensible en production sans validation explicite de Xavier.
+7. **Blocage** : une vulnérabilité critique ou élevée bloque la mise en production.
+8. **Honnêteté** : ne jamais déclarer l'appli « sécurisée » ou « conforme » sans vérification réelle. Toujours distinguer
+   **vérifié / non vérifié / partiel / nécessite une validation juridique**.
+9. **Alerte** : signaler immédiatement tout risque, avec une alternative sûre.
+10. Cette directive est reprise dans la documentation de chaque projet.
+
+## Repères techniques
+
+- Front : React + Vite, `VITE_MARQUE=profusion`. Les fonctions propres à ProFusion sont protégées par `estProfusion`.
+- Migrations propres à cette base : `supabase/profusion/9xx_*.sql` (appliquées dans l'ordre).
+- Fonctions serveur : `supabase/functions/*` ; `marque.ts` détecte l'instance ProFusion.
+- Tests : `npm test` doit rester vert ; build : `VITE_MARQUE=profusion vite build`.
+- Double authentification : `904_mfa_obligatoire.sql` (base) + `GardeDoubleAuth` (écran) + `mfaManquant()` (fonctions serveur).
+  Toute nouvelle fonction serveur appelée par un utilisateur connecté doit appeler `mfaManquant(jwt)`.
+- ⚠️ DÉVELOPPEMENT : double authentification DÉSACTIVÉE depuis le 12/12/2026 à la demande de Xavier (`parametres.mfa_obligatoire = false`).
+  À réactiver AVANT toute donnée réelle ou ouverture à un adhérent : `update parametres set mfa_obligatoire = true where id = 1;`
+  (l'ouverture d'un accès adhérent est bloquée par la base tant qu'elle est désactivée).

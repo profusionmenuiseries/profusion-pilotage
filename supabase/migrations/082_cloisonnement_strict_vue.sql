@@ -1,0 +1,4 @@
+-- Cloisonnement strict (appliqué via MCP) : politiques RESTRICTIVES « cloisonnement_vue » sur toutes les tables
+-- portant agence_id (dans_vue(agence_id)) et sur les tables liées à un chantier (chantier_dans_vue(chantier_id)).
+-- Un administrateur réseau / une direction multi-agences ne voit que l'agence choisie (profils.agence_vue), ou tout si vue_toutes.
+-- Voir les fonctions dans_vue(uuid) et chantier_dans_vue(uuid) en base.
