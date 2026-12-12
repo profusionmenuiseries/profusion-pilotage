@@ -1,7 +1,7 @@
 // Stock du dépôt : ce qu'on a en réserve (volets, moteurs, pièces SAV, chutes…), entrées, sorties vers un chantier ou un SAV, inventaire.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, PackagePlus, PackageMinus, ClipboardList, AlertTriangle, Boxes, History, Pencil, FileDown, ChevronRight, ChevronsUpDown, Archive, Undo2 } from 'lucide-react';
+import { Plus, PackagePlus, PackageMinus, ClipboardList, AlertTriangle, Boxes, History, Pencil, FileDown, ChevronRight, ChevronsUpDown, Archive, Undo2, Warehouse, ArrowRightLeft } from 'lucide-react';
 import { supabase, q } from '../lib/supabase.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useDonnees } from '../lib/hooks.js';
@@ -9,6 +9,7 @@ import { euro, dateHeureFr, dateFr, nomComplet, nombre } from '../lib/format.js'
 import { EnTete, Bouton, Badge, Modal, Champ, Chargement, Erreur, Vide, Onglets, useToast, useConfirm } from '../components/ui.jsx';
 import { ChoixChantier, useChantiers } from '../components/Formulaires.jsx';
 import { NATURES, CATEGORIES_NATURE, classerArticle } from '../lib/natureArticle.js';
+import { useDepots, GestionDepots, FormTransfert } from '../components/Depots.jsx';
 
 const LIB_NATURE = Object.fromEntries(NATURES);
 const num = (v) => Number(String(v ?? '').replace(',', '.')) || 0;
@@ -23,6 +24,11 @@ export default function Stock() {
   const [article, setArticle] = useState(null);
   const [mvt, setMvt] = useState(null); // { a, type }
   const [importFacture, setImportFacture] = useState(null); // fichier PDF
+  const [depot, setDepot] = useState(''); // filtre par dépôt ('' = tous)
+  const [gestionDepots, setGestionDepots] = useState(false);
+  const [transfert, setTransfert] = useState(null);
+  const { depots, recharger: rechargerDepots } = useDepots();
+  const nomDepot = Object.fromEntries(depots.map((d) => [d.id, d.nom]));
   const toast = useToast();
   const confirmer = useConfirm();
   const { data, erreur, chargement, recharger } = useDonnees(async () => {
@@ -34,7 +40,9 @@ export default function Stock() {
   }, []);
   useEffect(() => { const f = () => recharger(); window.addEventListener('lms:maj', f); return () => window.removeEventListener('lms:maj', f); }, [recharger]);
 
-  const articles = parAgence(data?.articles || []);
+  const tousArticles = parAgence(data?.articles || []);
+  // Filtre par dépôt (« sans dépôt » = articles pas encore rattachés)
+  const articles = !depot ? tousArticles : tousArticles.filter((a) => (depot === 'aucun' ? !a.depot_id : a.depot_id === depot));
   const bas = (a) => a.seuil_alerte !== null && a.seuil_alerte !== undefined && Number(a.quantite) <= Number(a.seuil_alerte);
   // Produit fournisseur sorti du stock (posé chez le client) : il disparaît de la liste, son historique reste dans « Mouvements »
   const sorti = (a) => (a.nature || 'consommable') === 'produit' && Number(a.quantite) <= 0;
@@ -54,7 +62,7 @@ export default function Stock() {
   const archives = onglet === 'archives';
   const nat = archives ? 'produit' : onglet;
   const liste = useMemo(() => articles.filter((a) => (a.nature || 'consommable') === nat && (archives ? sorti(a) : !sorti(a)) && (!cat || a.categorie === cat) && (!alerte || bas(a))
-    && (!recherche || `${a.designation} ${a.reference || ''} ${a.emplacement || ''} ${a.fournisseurs?.nom || ''} ${a.chantiers?.clients?.nom || ''}`.toLowerCase().includes(recherche.toLowerCase()))), [articles, cat, alerte, recherche, onglet]);
+    && (!recherche || `${a.designation} ${a.reference || ''} ${a.emplacement || ''} ${a.fournisseurs?.nom || ''} ${a.chantiers?.clients?.nom || ''}`.toLowerCase().includes(recherche.toLowerCase()))), [articles, cat, alerte, recherche, onglet, depot]);
   // Regroupement par fournisseur (ou par client pour les produits)
   const groupes = useMemo(() => {
     const m = new Map();
@@ -78,7 +86,8 @@ export default function Stock() {
     <div>
       <EnTete titre="Stock du dépôt" sousTitre="Ce qui est en réserve, ce qui sort pour les chantiers et les SAV, ce qu’il faut recommander.">
         {gere && <label className="btn btn-secondaire" style={{ cursor: 'pointer' }}><FileDown size={16} /> <span>Importer une facture ou un BL</span><input type="file" accept="application/pdf,.pdf,image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setImportFacture(f); }} /></label>}
-        {gere && <Bouton icone={Plus} onClick={() => setArticle({ nature: onglet === 'mouvements' ? 'consommable' : onglet === 'archives' ? 'produit' : onglet })}>Nouvel article</Bouton>}
+        {gere && <Bouton variante="secondaire" icone={Warehouse} onClick={() => setGestionDepots(true)}>Dépôts{depots.length ? ` (${depots.length})` : ''}</Bouton>}
+        {gere && <Bouton icone={Plus} onClick={() => setArticle({ nature: onglet === 'mouvements' ? 'consommable' : onglet === 'archives' ? 'produit' : onglet, depot_id: depot && depot !== 'aucun' ? depot : (depots.find((d) => d.principal)?.id || '') })}>Nouvel article</Bouton>}
       </EnTete>
       {gere && (
         <label className="depot-facture" style={{ marginBottom: 14 }}>
@@ -98,6 +107,7 @@ export default function Stock() {
         <>
           <div className="filtres">
             <input className="recherche" placeholder="Rechercher : désignation, référence, emplacement…" value={recherche} onChange={(e) => setRecherche(e.target.value)} id="stock-recherche" />
+            {depots.length > 0 && <select value={depot} onChange={(e) => setDepot(e.target.value)} aria-label="Dépôt" id="stock-depot"><option value="">Tous les dépôts</option>{depots.map((d) => <option key={d.id} value={d.id}>{d.nom}</option>)}<option value="aucun">Sans dépôt</option></select>}
             <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Catégorie" id="stock-cat"><option value="">Toutes catégories</option>{(CATEGORIES_NATURE[nat] || []).map((c) => <option key={c}>{c}</option>)}</select>
             {!archives && <button className={`tm-btn ${alerte ? 'actif' : ''}`} onClick={() => setAlerte((x) => !x)}><AlertTriangle size={15} /> À recommander{nbBas ? ` (${nbBas})` : ''}</button>}
             {groupes.length > 1 && <button className="tm-btn" onClick={() => setOuverts((o) => { const n = new Set(o); groupes.forEach(([k]) => (toutOuvert ? n.delete(`${onglet}|${k}`) : n.add(`${onglet}|${k}`))); return n; })}><ChevronsUpDown size={15} /> {toutOuvert ? 'Tout replier' : 'Tout déplier'}</button>}
@@ -116,13 +126,14 @@ export default function Stock() {
               {nat === 'produit' && l[0].chantiers && <div className="sg-lien"><Link to={`/chantiers/${l[0].chantiers.id}`}>Ouvrir le dossier du client</Link></div>}
             <div className="table-zone">
               <table>
-                <thead><tr><th>Article</th><th>Catégorie</th><th>{nat === 'produit' ? 'Fournisseur' : 'Emplacement'}</th><th className="num">En stock</th>{voitChiffres && <th className="num">Prix achat HT</th>}<th /></tr></thead>
+                <thead><tr><th>Article</th><th>Catégorie</th><th>{nat === 'produit' ? 'Fournisseur' : 'Emplacement'}</th>{depots.length > 0 && <th>Dépôt</th>}<th className="num">En stock</th>{voitChiffres && <th className="num">Prix achat HT</th>}<th /></tr></thead>
                 <tbody>{l.map((a) => (
                   <tr key={a.id} className={bas(a) ? 'stock-bas' : ''}>
                     <td><strong>{a.designation}</strong>{a.reference && <div className="discret">Réf. {a.reference}</div>}
                       {a.notes && a.notes.includes('\n') && <details className="stock-detail"><summary>{/^\d+(,\d+)? × /.test(a.notes) ? `Détail de la facture (${a.notes.split('\n').length} lignes)` : 'Caractéristiques'}</summary><ul>{a.notes.split('\n').map((x, i) => <li key={i}>{x}</li>)}</ul></details>}</td>
                     <td>{a.categorie || '—'}</td>
                     <td>{nat === 'produit' ? (a.fournisseurs?.nom || '—') : (a.emplacement || '—')}</td>
+                    {depots.length > 0 && <td>{nomDepot[a.depot_id] || <span className="discret">—</span>}</td>}
                     <td className="num"><span className={`stock-qte ${bas(a) ? 'bas' : ''}`}>{nombre(a.quantite)} {a.unite}</span>{a.seuil_alerte !== null && a.seuil_alerte !== undefined && <div className="discret">seuil {nombre(a.seuil_alerte)}</div>}</td>
                     {voitChiffres && <td className="num">{a.prix_achat_ht ? euro(a.prix_achat_ht, true) : '—'}</td>}
                     {archives ? <td className="stock-actions">
@@ -132,6 +143,7 @@ export default function Stock() {
                       <Bouton taille="petit" variante="secondaire" icone={PackageMinus} onClick={() => setMvt({ a, type: 'sortie' })}>Sortie</Bouton>
                       <Bouton taille="petit" variante="secondaire" icone={PackagePlus} onClick={() => setMvt({ a, type: 'entree' })}>Entrée</Bouton>
                       {gere && <Bouton taille="petit" variante="fantome" icone={ClipboardList} onClick={() => setMvt({ a, type: 'inventaire' })} title="Corriger la quantité après comptage">Inventaire</Bouton>}
+                      {gere && depots.length > 1 && Number(a.quantite) > 0 && <Bouton taille="petit" variante="fantome" icone={ArrowRightLeft} onClick={() => setTransfert(a)} title="Envoyer vers un autre dépôt">Transférer</Bouton>}
                       {gere && <Bouton taille="petit" variante="fantome" icone={Pencil} onClick={() => setArticle(a)} aria-label={`Modifier ${a.designation}`} />}
                     </td>}
                   </tr>
@@ -161,13 +173,15 @@ export default function Stock() {
         )
       )}
       {importFacture && <Modal titre="Mettre en stock depuis une facture ou un BL" onClose={() => setImportFacture(null)} large><ImportFactureStock fichier={importFacture} articles={articles} onFini={() => { setImportFacture(null); recharger(); }} /></Modal>}
-      {article && <Modal titre={article.id ? `Modifier ${article.designation}` : 'Nouvel article'} onClose={() => setArticle(null)}><FormArticle article={article} onFini={() => { setArticle(null); recharger(); }} /></Modal>}
+      {article && <Modal titre={article.id ? `Modifier ${article.designation}` : 'Nouvel article'} onClose={() => setArticle(null)}><FormArticle article={article} depots={depots} onFini={() => { setArticle(null); recharger(); }} /></Modal>}
+      {gestionDepots && <Modal titre="Dépôts" onClose={() => setGestionDepots(false)}><GestionDepots onChange={rechargerDepots} /></Modal>}
+      {transfert && <Modal titre={`Transférer : ${transfert.designation}`} onClose={() => setTransfert(null)} petit><FormTransfert a={transfert} depots={depots} onFini={() => { setTransfert(null); recharger(); }} /></Modal>}
       {mvt && <Modal titre={{ entree: 'Entrée en stock', sortie: 'Sortie de stock', inventaire: 'Inventaire' }[mvt.type] + ` : ${mvt.a.designation}`} onClose={() => setMvt(null)} petit><FormMouvement a={mvt.a} type={mvt.type} onFini={() => { setMvt(null); recharger(); }} /></Modal>}
     </div>
   );
 }
 
-function FormArticle({ article, onFini }) {
+function FormArticle({ article, depots = [], onFini }) {
   const toast = useToast();
   const { data: fournisseurs } = useDonnees(() => q(supabase.from('fournisseurs').select('id, nom').order('nom')), []);
   const chantiers = useChantiers();
@@ -176,7 +190,7 @@ function FormArticle({ article, onFini }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const valider = async (e) => {
     e.preventDefault(); setEnvoi(true);
-    const ligne = { designation: f.designation.trim(), reference: f.reference || null, nature: f.nature || 'consommable', chantier_id: f.nature === 'produit' ? f.chantier_id || null : null, categorie: f.categorie || null, fournisseur_id: f.fournisseur_id || null, emplacement: f.emplacement || null, unite: f.unite || 'u', seuil_alerte: f.seuil_alerte === '' || f.seuil_alerte === null ? null : num(f.seuil_alerte), prix_achat_ht: f.prix_achat_ht === '' || f.prix_achat_ht === null ? null : num(f.prix_achat_ht), notes: f.notes || null };
+    const ligne = { designation: f.designation.trim(), reference: f.reference || null, nature: f.nature || 'consommable', chantier_id: f.nature === 'produit' ? f.chantier_id || null : null, categorie: f.categorie || null, fournisseur_id: f.fournisseur_id || null, ...(depots.length ? { depot_id: f.depot_id || null } : {}), emplacement: f.emplacement || null, unite: f.unite || 'u', seuil_alerte: f.seuil_alerte === '' || f.seuil_alerte === null ? null : num(f.seuil_alerte), prix_achat_ht: f.prix_achat_ht === '' || f.prix_achat_ht === null ? null : num(f.prix_achat_ht), notes: f.notes || null };
     try {
       if (article.id) {
         await q(supabase.from('stock_articles').update(ligne).eq('id', article.id));
@@ -199,6 +213,7 @@ function FormArticle({ article, onFini }) {
       <Champ label="Catégorie"><select id="sa-cat" value={f.categorie || ''} onChange={set('categorie')}>{[...new Set([...(CATEGORIES_NATURE[f.nature] || []), ...(f.categorie ? [f.categorie] : [])])].map((c) => <option key={c}>{c}</option>)}</select></Champ>
       {f.nature === 'produit' && <Champ label="Reçu pour le dossier" large aide="Laissez vide si le produit est en réserve"><ChoixChantier id="sa-ch" value={f.chantier_id || ''} onChange={(v) => setF({ ...f, chantier_id: v })} chantiers={chantiers} vide="— En réserve —" /></Champ>}
       <Champ label="Fournisseur"><select id="sa-four" value={f.fournisseur_id || ''} onChange={set('fournisseur_id')}><option value="">—</option>{(fournisseurs || []).map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}</select></Champ>
+      {depots.length > 0 && <Champ label="Dépôt"><select id="sa-depot" value={f.depot_id || ''} onChange={set('depot_id')}><option value="">—</option>{depots.map((d) => <option key={d.id} value={d.id}>{d.nom}</option>)}</select></Champ>}
       <Champ label="Emplacement au dépôt"><input id="sa-empl" value={f.emplacement || ''} onChange={set('emplacement')} placeholder="Ex. Rayonnage B2" /></Champ>
       <Champ label="Unité"><select id="sa-unite" value={f.unite} onChange={set('unite')}>{[['u', 'pièce'], ['m', 'mètre'], ['m²', 'm²'], ['lot', 'lot'], ['boîte', 'boîte'], ['rouleau', 'rouleau']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Champ>
       <Champ label={article.id ? 'Quantité en stock' : 'Quantité reçue / en stock *'} aide={article.id ? 'Modifiez-la si le comptage ne correspond pas' : null}><input id="sa-qte" inputMode="decimal" value={f.quantite} onChange={set('quantite')} required={!article.id} /></Champ>

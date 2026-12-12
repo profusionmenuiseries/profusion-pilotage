@@ -14,6 +14,7 @@ import { PiecesJointes, televerser } from '../components/Partages.jsx';
 import { typeDocumentFournisseur, analyserArc, lundiSemaine, numeroSemaine } from '../lib/arc.js';
 import { textePdf, texteEntetePdf } from '../lib/lirePdf.js';
 import { LignesCommande } from '../components/LignesCommande.jsx';
+import { useDepots } from '../components/Depots.jsx';
 import { estProfusion } from '../lib/marque.js';
 
 export const STATUTS_COMMANDE = [
@@ -69,6 +70,9 @@ export function CommandeForm({ commande, defauts = {}, onFini }) {
   const [chantiers, setChantiers] = useState([]);
   const [f, setF] = useState(() => ({ fournisseur_id: '', chantier_id: '', objet: '', reference_fournisseur: '', montant_ht: '', taux_tva: 20, statut: 'commandee', date_commande: isoJour(), date_ar: '', date_livraison_prevue: '', date_livraison_reelle: '', complete: true, manquant: '', date_echeance_paiement: '', payee: false, notes: '', ...defauts, ...(commande || {}) }));
   const [envoi, setEnvoi] = useState(false);
+  // Lieu de livraison : proposé seulement si la société a déclaré des dépôts
+  const { depots } = useDepots();
+  useEffect(() => { if (!commande?.id && !f.depot_id && depots.length) { const p = depots.find((d) => d.principal); if (p) setF((x) => ({ ...x, depot_id: x.depot_id || p.id })); } }, [depots.length]); // eslint-disable-line
   useEffect(() => {
     supabase.from('fournisseurs').select('id, nom, delai_livraison_jours').eq('actif', true).order('nom').then(({ data }) => setFournisseurs(data || []));
     chantiersCourts(false).then(setChantiers).catch(() => {});
@@ -82,6 +86,7 @@ export function CommandeForm({ commande, defauts = {}, onFini }) {
       fournisseur_id: f.fournisseur_id, chantier_id: nul(f.chantier_id), objet: f.objet.trim(), reference_fournisseur: nul(f.reference_fournisseur), montant_ht: num(f.montant_ht), taux_tva: num(f.taux_tva),
       statut: f.statut, date_commande: nul(f.date_commande), date_ar: nul(f.date_ar), date_livraison_prevue: nul(f.date_livraison_prevue), date_livraison_reelle: nul(f.date_livraison_reelle),
       complete: !!f.complete, manquant: f.complete ? null : nul(f.manquant), date_echeance_paiement: nul(f.date_echeance_paiement), payee: !!f.payee, notes: nul(f.notes),
+      ...(depots.length ? { depot_id: nul(f.depot_id) } : {}),
     };
     try {
       if (commande?.id) await q(supabase.from('commandes').update(ligne).eq('id', commande.id));
@@ -102,6 +107,7 @@ export function CommandeForm({ commande, defauts = {}, onFini }) {
       <Champ label="Date de commande"><input id="cm-dc" type="date" value={f.date_commande || ''} onChange={set('date_commande')} /></Champ>
       <Champ label="Accusé de réception reçu le"><input id="cm-dar" type="date" value={f.date_ar || ''} onChange={set('date_ar')} /></Champ>
       <Champ label="Livraison prévue" aide="Calculée selon le délai du fournisseur si vide."><input id="cm-dlp" type="date" value={f.date_livraison_prevue || ''} onChange={set('date_livraison_prevue')} /></Champ>
+      {depots.length > 0 && <Champ label="Livrée au dépôt"><select id="cm-depot" value={f.depot_id || ''} onChange={set('depot_id')}><option value="">— Sur chantier / non précisé —</option>{depots.map((d) => <option key={d.id} value={d.id}>{d.nom}</option>)}</select></Champ>}
       <Champ label="Livraison réelle"><input id="cm-dlr" type="date" value={f.date_livraison_reelle || ''} onChange={set('date_livraison_reelle')} /></Champ>
       <Champ label="Échéance de paiement" aide="Calculée selon le délai de paiement si vide."><input id="cm-dep" type="date" value={f.date_echeance_paiement || ''} onChange={set('date_echeance_paiement')} /></Champ>
       <label className="champ" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><input type="checkbox" id="cm-payee" checked={!!f.payee} onChange={set('payee')} /> Facture fournisseur payée</label>
