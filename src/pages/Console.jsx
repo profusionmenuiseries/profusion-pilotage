@@ -2,7 +2,7 @@
 // Ouvrir l'appli à un adhérent, suspendre / réactiver son accès, suivre l'usage.
 // Aucune donnée client ni aucun chiffre d'un adhérent n'est visible ici : seulement l'usage.
 import { useEffect, useState } from 'react';
-import { LogOut, Plus, RefreshCw, Copy, Mail } from 'lucide-react';
+import { LogOut, Plus, RefreshCw, Copy, Mail, Eye, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../lib/auth.jsx';
 import { MARQUE } from '../lib/marque.js';
@@ -73,6 +73,8 @@ function TableauConsole({ onDeconnexion }) {
         <input placeholder="Rechercher un adhérent…" value={filtre} onChange={(e) => setFiltre(e.target.value)} style={{ marginLeft: 'auto', minWidth: 240 }} />
       </div>
 
+      <VoirComme />
+
       {!liste ? <Chargement /> : (
         <div className="table-zone">
           <table>
@@ -104,6 +106,8 @@ function TableauConsole({ onDeconnexion }) {
 
       {ouvrir && <OuvrirAcces onFermer={() => setOuvrir(false)} onOuvert={(r) => { setOuvrir(false); setResultat(r); charger(); }} />}
       {resultat && <AccesCree r={resultat} onFermer={() => setResultat(null)} />}
+
+      <EquipeProfusion />
     </div>
   );
 }
@@ -159,4 +163,85 @@ function EtatCnx({ nom, c }) {
   const ton = !c ? 'neutre' : c.statut === 'erreur' ? 'rouge' : c.statut === 'ok' ? 'vert' : 'info';
   const txt = !c ? 'non' : c.statut === 'erreur' ? 'erreur' : c.statut === 'ok' ? 'connecté' : 'clé saisie';
   return <div style={{ whiteSpace: 'nowrap', marginBottom: 2 }}><Badge ton={ton} title={c ? `depuis le ${dateFr(c.maj_le)}` : 'pas encore branché'}>{nom} : {txt}</Badge></div>;
+}
+
+const ROLES_DEMO = [
+  ['direction', 'Dirigeant', 'Tout, y compris chiffres et rentabilité'],
+  ['administration', 'Bureau', 'Dossiers, clients, planning, SAV'],
+  ['responsable', 'Responsable', 'Comme le bureau + organisation des équipes'],
+  ['commercial', 'Commercial', 'Ses clients, dossiers et devis'],
+  ['metreur', 'Métreur', 'Ses métrages'],
+  ['poseur', 'Poseur', 'Ses poses, SAV, tâches, pointage'],
+  ['sous_traitant', 'Sous-traitant', 'Seulement ce qui lui est confié'],
+];
+
+/** Démo par rôle : l'appli telle que la voit chaque profil, dans la société de démonstration (données fictives) */
+function VoirComme() {
+  const toast = useToast();
+  const [lien, setLien] = useState(null);
+  const [encours, setEncours] = useState(null);
+  const ouvrir = async (role) => {
+    setEncours(role);
+    try { const r = await console_('voir_comme', { role }); setLien({ ...r, libelle: ROLES_DEMO.find((x) => x[0] === role)[1] }); }
+    catch (e) { toast(e.message, 'erreur'); }
+    setEncours(null);
+  };
+  return (
+    <div className="carte" style={{ marginBottom: 16 }}>
+      <div className="carte-tete"><h2><Eye size={18} style={{ verticalAlign: '-3px', marginRight: 6 }} />Voir l’appli comme…</h2><span className="discret">Société de démonstration, données fictives : testez et modifiez librement.</span></div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {ROLES_DEMO.map(([k, l, d]) => <Bouton key={k} variante="secondaire" title={d} disabled={!!encours} onClick={() => ouvrir(k)}>{encours === k ? '…' : l}</Bouton>)}
+      </div>
+      {lien && (
+        <Modal titre={`Démo — vue ${lien.libelle}`} onClose={() => setLien(null)} petit>
+          <p>Le lien ouvre l’appli connectée en <strong>{lien.libelle}</strong> de la société de démonstration. Il est valable une fois, pendant 1 heure.</p>
+          <p className="discret">Conseil : ouvrez-le dans une <strong>fenêtre de navigation privée</strong> pour garder la console ouverte ici. Dans une fenêtre normale, la démo remplace votre session et il faudra vous reconnecter à la console.</p>
+          <div className="actions-bas">
+            <Bouton variante="secondaire" onClick={() => navigator.clipboard?.writeText(lien.lien).then(() => toast('Lien copié : collez-le dans une fenêtre privée'), () => null)}><Copy size={16} /> Copier le lien</Bouton>
+            <a className="btn btn-primaire" href={lien.lien} target="_blank" rel="noreferrer" onClick={() => setLien(null)}>Ouvrir ici</a>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+/** Équipe ProFusion : comptes de la console (sans société, jamais d'accès aux données des adhérents) */
+function EquipeProfusion() {
+  const toast = useToast();
+  const [equipe, setEquipe] = useState(null);
+  const [ajout, setAjout] = useState(false);
+  const [f, setF] = useState({ nom: '', email: '' });
+  const [res, setRes] = useState(null);
+  const charger = () => console_('equipe').then((r) => setEquipe(r.equipe), (e) => toast(e.message, 'erreur'));
+  useEffect(() => { charger(); }, []); // eslint-disable-line
+  const ajouter = async (e) => {
+    e.preventDefault();
+    try { setRes(await console_('equipe_ajouter', f)); setAjout(false); setF({ nom: '', email: '' }); charger(); } catch (err) { toast(err.message, 'erreur'); }
+  };
+  return (
+    <div className="carte" style={{ marginTop: 16 }}>
+      <div className="carte-tete"><h2><Users size={18} style={{ verticalAlign: '-3px', marginRight: 6 }} />Équipe ProFusion</h2><Bouton variante="secondaire" onClick={() => setAjout(true)}><Plus size={16} /> Ajouter</Bouton></div>
+      {!equipe ? <Chargement /> : (
+        <table><thead><tr><th>Nom</th><th>E-mail</th><th>Dernière connexion</th></tr></thead>
+          <tbody>{equipe.map((m) => <tr key={m.email}><td>{m.nom}</td><td>{m.email}</td><td>{m.derniere_connexion ? dateFr(m.derniere_connexion) : <span className="discret">jamais</span>}</td></tr>)}</tbody></table>
+      )}
+      {ajout && (
+        <Modal titre="Ajouter un membre de l’équipe ProFusion" onClose={() => setAjout(false)} petit>
+          <form className="formulaire" onSubmit={ajouter}>
+            <Champ label="Nom *" large><input id="eq-nom" value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} required /></Champ>
+            <Champ label="E-mail *" large aide="Accès à la console et à la démo uniquement : aucune donnée d’adhérent."><input id="eq-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></Champ>
+            <div className="actions-bas"><Bouton type="submit">Créer l’accès</Bouton></div>
+          </form>
+        </Modal>
+      )}
+      {res && (
+        <Modal titre="Accès créé" onClose={() => setRes(null)}>
+          <p>Envoyez ce message à la personne (le lien sert à choisir son mot de passe, il n’est valable qu’une fois) :</p>
+          <textarea readOnly rows={9} value={res.message} style={{ width: '100%' }} onFocus={(e) => e.target.select()} />
+          <div className="actions-bas"><Bouton variante="secondaire" onClick={() => navigator.clipboard?.writeText(res.message).then(() => toast('Message copié'), () => null)}><Copy size={16} /> Copier</Bouton><Bouton onClick={() => setRes(null)}>Terminé</Bouton></div>
+        </Modal>
+      )}
+    </div>
+  );
 }

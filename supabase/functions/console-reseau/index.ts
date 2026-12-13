@@ -132,6 +132,59 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
+    // ===== Espace admin : réservé aux opérateurs connectés (jamais via la clé ProFusion Connect) =====
+    if (["voir_comme", "equipe", "equipe_ajouter"].includes(body.action) && !operateur) return json({ error: "Réservé à l'équipe ProFusion." }, 403);
+
+    // Démo par rôle : ouvre l'appli avec le compte de démo du rôle choisi (société de démonstration, données fictives)
+    if (body.action === "voir_comme") {
+      const ROLES = ["direction", "administration", "responsable", "commercial", "metreur", "poseur", "sous_traitant"];
+      const role = String(body.role || "");
+      if (!ROLES.includes(role)) return json({ error: "Rôle inconnu." }, 400);
+      const { data: agence } = await admin.rpc("agence_demo");
+      if (!agence) return json({ error: "Aucune société de démonstration." }, 400);
+      let { data: dc } = await admin.from("demo_comptes").select("user_id").eq("role", role).maybeSingle();
+      if (!dc) {
+        const email = `demo.${role.replace("_", "-")}@profusionmenuiseries.fr`;
+        const LIB: Record<string, [string, string]> = { direction: ["Dirigeant", "Démo"], administration: ["Bureau", "Démo"], responsable: ["Responsable", "Démo"], commercial: ["Commercial", "Démo"], metreur: ["Métreur", "Démo"], poseur: ["Poseur", "Démo"], sous_traitant: ["Sous-traitant", "Démo"] };
+        const { data: c, error } = await admin.auth.admin.createUser({
+          email, password: motDePasse() + motDePasse(), email_confirm: true,
+          app_metadata: { role, agence_id: agence }, user_metadata: { prenom: LIB[role][0], nom: LIB[role][1] },
+        });
+        if (error) return json({ error: error.message }, 400);
+        await admin.from("profils").update({ role, actif: true, agence_id: agence, acces_chiffres: role === "direction" }).eq("id", c.user.id);
+        const { error: e2 } = await admin.from("demo_comptes").insert({ role, user_id: c.user.id });
+        if (e2) return json({ error: e2.message }, 400);
+        dc = { user_id: c.user.id };
+      }
+      const { data: u } = await admin.auth.admin.getUserById(dc.user_id);
+      const { data: lien, error: e3 } = await admin.auth.admin.generateLink({ type: "magiclink", email: u.user!.email!, options: { redirectTo: SITE } });
+      if (e3) return json({ error: e3.message }, 400);
+      return json({ ok: true, lien: lien.properties.action_link, role });
+    }
+
+    // Équipe ProFusion (opérateurs de la console)
+    if (body.action === "equipe") {
+      const { data } = await admin.from("operateurs_console").select("user_id, nom, created_at").order("created_at");
+      const liste = [];
+      for (const o of data || []) {
+        const { data: u } = await admin.auth.admin.getUserById(o.user_id);
+        liste.push({ nom: o.nom, email: u?.user?.email, derniere_connexion: u?.user?.last_sign_in_at, depuis: o.created_at });
+      }
+      return json({ equipe: liste });
+    }
+    if (body.action === "equipe_ajouter") {
+      const email = t(body.email, 160)?.toLowerCase();
+      const nom = t(body.nom, 120);
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !nom) return json({ error: "Nom et e-mail obligatoires." }, 400);
+      const { data: c, error } = await admin.auth.admin.createUser({ email, password: motDePasse() + motDePasse(), email_confirm: true, user_metadata: { nom } });
+      if (error) return json({ error: error.message.includes("already") ? "Un compte existe déjà avec cet e-mail." : error.message }, 400);
+      // Compte d'équipe : aucune société (la base l'empêche de voir les données d'un adhérent)
+      await admin.from("profils").update({ agence_id: null, actif: false }).eq("id", c.user.id);
+      await admin.from("operateurs_console").insert({ user_id: c.user.id, nom });
+      const { data: lien } = await admin.auth.admin.generateLink({ type: "recovery", email, options: { redirectTo: SITE } });
+      return json({ ok: true, lien: lien?.properties?.action_link, message: `Bonjour ${nom},\n\nTon accès à l'espace admin ${APPLI} est prêt.\nClique sur ce lien pour choisir ton mot de passe (valable 24 h) :\n${lien?.properties?.action_link}\n\nÀ la première connexion, active la double authentification.\n\nXavier` });
+    }
+
     return json({ error: "Action inconnue." }, 400);
   } catch (e) {
     return json({ error: "Erreur serveur : " + (e as Error).message }, 500);

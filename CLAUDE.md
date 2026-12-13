@@ -71,3 +71,13 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 - Test d'étanchéité du 12/12 (transaction annulée, deux sociétés fictives + un poseur + anonyme) : aucune lecture ni écriture croisée.
 - Branchement réel (appel des API Revel'Home / ProDevis) à écrire quand la documentation API sera reçue.
 - Console : colonne « Connexions » via `connexions_adherents()` (service_role) : branché / erreur / non + date, jamais la clé ni l'identifiant.
+
+## Espace admin — démo par rôle (916, 13/12/2026)
+
+- Console : « Voir l'appli comme… » (dirigeant, bureau, responsable, commercial, métreur, poseur, sous-traitant) → lien de connexion
+  à usage unique vers le compte de démo du rôle (`demo_comptes`), UNIQUEMENT dans la société de démonstration (`societes.demo`).
+  Garde en base : un compte de démo hors société de démo est refusé. Les comptes de démo n'ont pas de 2e facteur (données fictives).
+- ⚠️ Ne JAMAIS saisir de données réelles dans la société de démonstration.
+- Console : « Équipe ProFusion » (opérateurs) : ajout par e-mail, compte sans société, lien pour choisir le mot de passe.
+- Le compte de Xavier (x.maltzeff@) est opérateur depuis le 13/12 (plus rattaché à la société de démo).
+- Choix de Xavier (13/12) : PAS d'accès aux vraies données des adhérents (ni assistance, ni accès permanent) — 913 inchangé.
