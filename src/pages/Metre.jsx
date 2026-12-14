@@ -685,8 +685,8 @@ export default function Metre() {
       </div>
 
       <div className="carte formulaire">
-        <Champ label="Accès au chantier (étage, stationnement, contraintes)" large><input id="m-acces" value={m.acces || ''} onChange={(e) => modifier({ acces: e.target.value })} disabled={valide} /></Champ>
-        <Champ label="Remarques générales" large><textarea id="m-rq" rows={2} value={m.remarques || ''} onChange={(e) => modifier({ remarques: e.target.value })} disabled={valide} /></Champ>
+        <Champ label="Accès au chantier (étage, stationnement, contraintes)" large><input id="m-acces" value={m.acces || ''} onChange={(e) => modifier({ acces: e.target.value })} /></Champ>
+        <Champ label="Remarques générales" large><textarea id="m-rq" rows={2} value={m.remarques || ''} onChange={(e) => modifier({ remarques: e.target.value })} /></Champ>
         {(() => {
           // Temps de travail estimé par le métreur : repris dans les heures prévues du dossier à la validation
           const t = m.entete?.temps || {};
@@ -701,17 +701,17 @@ export default function Metre() {
           };
           return (
             <>
-              <div className="separateur champ-large">Temps de travail estimé (pose)</div>
-              <Champ label="Durée sur place"><select id="m-jours" value={t.jours ?? ''} onChange={(e) => maj({ jours: e.target.value })} disabled={valide}>
+              <div className="separateur champ-large">Temps de travail estimé (pose){valide && <span className="discret" style={{ fontWeight: 400 }}> — modifiable après validation : les heures prévues du dossier suivent</span>}</div>
+              <Champ label="Durée sur place"><select id="m-jours" value={t.jours ?? ''} onChange={(e) => maj({ jours: e.target.value })}>
                 <option value="">— Choisir —</option>{[0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 10, 12, 15].map((j) => <option key={j} value={j}>{j < 1 ? '½ journée' : `${String(j).replace('.', ',')} jour${j > 1 ? 's' : ''}`}</option>)}
               </select></Champ>
-              <Champ label="Nombre de poseurs"><select id="m-poseurs" value={t.poseurs ?? ''} onChange={(e) => maj({ poseurs: e.target.value })} disabled={valide}>
+              <Champ label="Nombre de poseurs"><select id="m-poseurs" value={t.poseurs ?? ''} onChange={(e) => maj({ poseurs: e.target.value })}>
                 <option value="">— Choisir —</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} poseur{n > 1 ? 's' : ''}</option>)}
               </select></Champ>
               <Champ label="Heures par jour" aide={calc ? `Soit ${String(calc).replace('.', ',')} h de pose au total : reprises dans les heures prévues du dossier à la validation du métré.` : 'Le total sert au planning et au calcul de la marge.'}>
-                <input id="m-hj" inputMode="decimal" value={t.heures_jour ?? 8} onChange={(e) => maj({ heures_jour: e.target.value.replace(',', '.') })} disabled={valide} />
+                <input id="m-hj" inputMode="decimal" value={t.heures_jour ?? 8} onChange={(e) => maj({ heures_jour: e.target.value.replace(',', '.') })} />
               </Champ>
-              <Champ label="Matériel / remarque pour la pose (nacelle, échafaudage…)"><input id="m-tmat" value={t.materiel || ''} onChange={(e) => maj({ materiel: e.target.value })} disabled={valide} /></Champ>
+              <Champ label="Matériel / remarque pour la pose (nacelle, échafaudage…)"><input id="m-tmat" value={t.materiel || ''} onChange={(e) => maj({ materiel: e.target.value })} /></Champ>
             </>
           );
         })()}
