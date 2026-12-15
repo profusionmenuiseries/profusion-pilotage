@@ -1,3 +1,4 @@
+import { useCartesRepliables } from '../lib/cartesRepliables.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Plus, Pencil, ArrowLeft, Phone, Navigation, CalendarPlus, Download, Wrench, PackageX, Flag, Receipt, Wallet, Trash2, XCircle, FileDown, BellRing, ArrowRight, Merge, Archive, ArchiveRestore, MessageSquareText, AlertOctagon } from 'lucide-react';
@@ -174,7 +175,7 @@ function ActionsTerrain({ c, clientNom }) {
   const [nc, setNc] = useState(false);
   return (
     <div className="boutons-terrain">
-      <Bouton variante="danger" icone={AlertOctagon} onClick={() => setNc(true)}>Non-conformité</Bouton>
+      {false && <Bouton variante="danger" icone={AlertOctagon} onClick={() => setNc(true)}>Non-conformité</Bouton>}
       {nc && <Modal titre={`Non-conformité — ${clientNom || c.numero}`} onClose={() => setNc(false)}><NonConformiteForm chantier={c} onFini={() => setNc(false)} /></Modal>}
       <Bouton variante="secondaire" icone={PackageX} onClick={() => actions.ouvrir('tache', { titre: `Pièce manquante — ${c.numero} : `, categorie: 'commande', priorite: 'haute', chantier_id: c.id })}>Pièce manquante</Bouton>
       <Bouton variante="secondaire" icone={Wrench} onClick={() => actions.ouvrir('sav', { chantier_id: c.id, client_id: c.client_id, client_nom: clientNom, reference: c.numero, adresse: [c.adresse, c.code_postal, c.ville].filter(Boolean).join(' ') })}>Déclarer un problème</Bouton>
@@ -271,6 +272,10 @@ function FicheComplete({ c, recharger }) {
   const [ncsDossier] = useNonConformites(c.id);
   const [onglet, setOnglet] = useState(() => { try { return sessionStorage.getItem('lms-onglet-dossier') || 'activite'; } catch { return 'activite'; } });
   const [fichiersArc, setFichiersArc] = useState(null);
+  const zoneOnglet = useRef(null);
+  useCartesRepliables(zoneOnglet, onglet);
+  const zoneCote = useRef(null);
+  useCartesRepliables(zoneCote, 'cote');
   const choisirOnglet = (k) => { setOnglet(k); try { sessionStorage.setItem('lms-onglet-dossier', k); } catch { /* */ } };
   const bandeauRef = useRef();
   const [collant, setCollant] = useState(false);
@@ -387,6 +392,7 @@ function FicheComplete({ c, recharger }) {
       <div className="grille g-principal">
         <div className="pile">
           <Onglets valeur={onglet} onChange={choisirOnglet} options={[['activite', 'Activité'], ...(voitChiffres ? [['argent', 'Argent']] : []), ['chantier', 'Chantier'], ['documents', 'Documents'], ...(estReseau ? [['historique', 'Modifications']] : [])]} />
+          <div className="pile" ref={zoneOnglet} key={onglet}>
           {onglet === 'activite' && voitChiffres && (
             <div className="carte rentab-rapide">
               <div className="rr-chiffres">
@@ -476,24 +482,25 @@ function FicheComplete({ c, recharger }) {
           )}
           </>}
           {onglet === 'chantier' && <>
+          <ActionsTerrain c={c} clientNom={clientNom} />
           <div className="carte"><div className="carte-tete"><h2>Temps passé</h2></div><Chrono chantierId={c.id} libelle="Démarrer mon chrono" /></div>
           <BlocNonConformites c={c} toujours />
-          <ActionsTerrain c={c} clientNom={clientNom} />
+          <BlocMetre chantierId={c.id} etape={c.etape} />
+          <ListesLiees c={c} />
+          <BlocDevis chantier={c} recharger={recharger} />
           <BlocTerrain c={c} recharger={recharger} />
           <BlocPv c={c} recharger={recharger} />
           <BlocFinTravaux c={c} nomClient={clientNom} recharger={recharger} />
-          <ListesLiees c={c} />
-          <BlocMetre chantierId={c.id} etape={c.etape} />
           <RapportsChantier chantierId={c.id} />
-          <BlocDevis chantier={c} recharger={recharger} />
           {c.revelhome && <BlocRevelhome c={c} />}
           </>}
           {onglet === 'documents' && <>
           <div className="carte"><div className="carte-tete"><h2>Documents et photos</h2></div><PiecesJointes entite="chantier" id={c.id} dossiers={['devis', 'attestations', 'bons_commande', 'accuses_reception', 'factures', 'plans', 'photos_avant', 'photos_apres', 'pv_reception', 'autre']} dossierDefaut="devis" partageable /></div>
           </>}
           {onglet === 'historique' && estReseau && <Historique table="chantiers" id={c.id} ouvertParDefaut />}
+          </div>
         </div>
-        <div className="pile">
+        <div className="pile" ref={zoneCote}>
           <div className="carte">
             <div className="carte-tete"><h2>Informations</h2></div>
             <dl className="infos">
