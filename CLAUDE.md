@@ -126,4 +126,7 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
   Restauré depuis `journal` (validé par Xavier). Correctif : rapprochement des anciens numéros (version API 2026.07-beta1, signature
   created_at + devis + adresse), jamais d'effacement de ce que l'API ne fournit pas, synchro refusée si statut ≠ « ok », simulation sans écriture.
   Simulation Fréjus après correctif : 919/919 anciens numéros trouvés, 171 dossiers + 506 contacts reconnus, 0 dossier créé, 3 contacts créés, 239 terminés ignorés.
-  `amount` = TTC en euros (vérifié 7/8). LMS : cron `revelhome-synchro` désactivé et connexion Fréjus en « enregistree » jusqu'à validation de Xavier.
+  `amount` = TTC en euros (vérifié 7/8).
+- 15/12 17h : synchro complète LMS Fréjus validée par Xavier (919 projets, 0 dossier créé, 28 contacts manquants créés, aucun champ effacé
+  d'après le journal, 0 identifiant prj_). Marge incrémentale ramenée à 1 s (10 min relisait sans fin des centaines de projets modifiés
+  à la même minute). Cron `revelhome-synchro` (17 * * * *) réactivé sur LMS.

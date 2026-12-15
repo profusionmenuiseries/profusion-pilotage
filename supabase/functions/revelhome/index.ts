@@ -140,8 +140,9 @@ async function synchroniser(admin: any, agence: string, complet = false) {
   if (!cle) throw new Error("Aucune clé Revel'Home enregistrée pour cette société");
   const { data: cnx } = await admin.from("connexions_agence").select("synchro_depuis, statut").eq("agence_id", agence).eq("service", "revelhome").single();
   if (cnx?.statut !== "ok") throw new Error("Synchronisation suspendue : testez d'abord la connexion");
-  // Synchro incrémentale : depuis la plus récente modification déjà reçue, moins 10 minutes (dédoublonnage par id)
-  const depuis = !complet && cnx?.synchro_depuis ? new Date(new Date(cnx.synchro_depuis).getTime() - 10 * 60000).toISOString() : null;
+  // Synchro incrémentale : depuis la plus récente modification déjà reçue, moins 1 seconde (dédoublonnage par id).
+  // (une marge plus large relit sans fin les mêmes projets quand Revel'Home en modifie des centaines d'un coup)
+  const depuis = !complet && cnx?.synchro_depuis ? new Date(new Date(cnx.synchro_depuis).getTime() - 1000).toISOString() : null;
   const projets: any[] = [];
   let curseur: string | null = null, plusRecent: string | null = cnx?.synchro_depuis || null;
   do {
@@ -154,7 +155,8 @@ async function synchroniser(admin: any, agence: string, complet = false) {
       if (p.updated_at && (!plusRecent || p.updated_at > plusRecent)) plusRecent = p.updated_at;
     }
     curseur = page?.has_more ? page.next_cursor : null;
-  } while (curseur && projets.length < LOT);
+    // Lot plein mais aucune avancée (tous modifiés à la même seconde) : on lit la page suivante pour ne pas tourner en rond
+  } while (curseur && (projets.length < LOT || (!!cnx?.synchro_depuis && !!plusRecent && plusRecent <= cnx.synchro_depuis && projets.length < 2000)));
   const reste = !!curseur;
   // Anciens numéros des mêmes projets (même liste, même ordre, autre version) : rapprochés par dates et devis
   const signature = (p: any) => `${p.created_at}|${(p.quotes || []).map((q: any) => q.external_id || q.reference).sort().join(",")}|${p.street_address || ""}|${p.postal_code || ""}`;
@@ -168,7 +170,7 @@ async function synchroniser(admin: any, agence: string, complet = false) {
       const page = await appel(cle, `/v1/projects?${qs}`, VERSION_ANCIENS_IDS);
       for (const p of page?.data || []) if (p.id != null && !String(p.id).startsWith("prj_")) anciens.set(signature(p), String(p.id));
       c2 = page?.has_more ? page.next_cursor : null; n += (page?.data || []).length;
-    } while (c2 && n < LOT + 100);
+    } while (c2 && n < projets.length + 100);
   } catch { /* version retirée par Revel'Home : on continue avec les identifiants prj_ */ }
   const bilan: any = { reste, projets: projets.length, crees: 0, mis_a_jour: 0, contacts: 0, devis: 0, erreurs: [] as string[] };
   // Les projets supprimés ne sont pas listés par l'API ; les projets de la liste donnent déjà le détail complet
