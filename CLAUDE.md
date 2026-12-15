@@ -110,7 +110,7 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
   (direction, accès chiffres), `reference_connect` = id ProFusion Connect. Invitation e-mail envoyée (SMTP Brevo, modèle ProFusion).
 - Ouverture d'accès = invitation (`inviteUserByEmail`) : plus aucun mot de passe provisoire généré ni affiché. Annulation complète si une étape échoue.
 - `console-reseau` accepte aussi l'action « ouvrir » appelée par la base (pg_net + `x-lms-secret` lu dans le coffre).
-- Front : arrivée par un lien `type=invite|recovery` → écran « nouveau mot de passe » (`src/lib/auth.jsx`). À reporter sur LMS.
+- Front : arrivée par un lien `type=invite|recovery` → écran « nouveau mot de passe » (`src/lib/auth.jsx`). Reporté sur LMS le 15/12.
 
 ## API Revel'Home branchée (918, 15/12/2026)
 
@@ -121,3 +121,4 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 - ⚠️ Montants NON repris (`MONTANTS_FIABLES = false`) : unité du champ `amount` non documentée (euros ou centimes). À vérifier sur un vrai compte puis activer.
 - Non vérifié : aucun appel réel à l'API (pas encore de clé adhérent). Règlements, RDV et PV : pas d'endpoint de lecture (webhooks seulement, installés par Revel'Home).
 - 918 : `connexions_agence.synchro_depuis / derniere_synchro / bilan_synchro`, `etat_connexions` enrichi, remise à zéro de la synchro si la clé change.
+- Reporté sur LMS le 15/12 (migration LMS 095 = 915 + 918 sans `mfa_ok`, testée en transaction annulée + étanchéité A/B ; fonction `revelhome` déployée ; Paramètres > Connexions).
