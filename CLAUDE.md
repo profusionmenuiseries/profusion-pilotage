@@ -111,3 +111,13 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 - Ouverture d'accès = invitation (`inviteUserByEmail`) : plus aucun mot de passe provisoire généré ni affiché. Annulation complète si une étape échoue.
 - `console-reseau` accepte aussi l'action « ouvrir » appelée par la base (pg_net + `x-lms-secret` lu dans le coffre).
 - Front : arrivée par un lien `type=invite|recovery` → écran « nouveau mot de passe » (`src/lib/auth.jsx`). À reporter sur LMS.
+
+## API Revel'Home branchée (918, 15/12/2026)
+
+- Doc : https://aide.revelhome.app/fr/api-reference (API publique bêta, `X-API-Version: 2026.12-beta1`, clé `rvh_…` en Bearer).
+- Fonction `revelhome` : `tester` (GET /v1/me), `synchroniser` (GET /v1/projects incrémental, lots de 200), `toutes` (cron horaire `revelhome-synchro`, sociétés au statut « ok »).
+  Direction de la société uniquement ; clé lue par le serveur (`cle_connexion`), jamais envoyée au navigateur.
+- Import commun avec la passerelle navigateur (`revelhome/import.ts`) : projets signés → client + dossier + devis ; non signés → « Demandes ».
+- ⚠️ Montants NON repris (`MONTANTS_FIABLES = false`) : unité du champ `amount` non documentée (euros ou centimes). À vérifier sur un vrai compte puis activer.
+- Non vérifié : aucun appel réel à l'API (pas encore de clé adhérent). Règlements, RDV et PV : pas d'endpoint de lecture (webhooks seulement, installés par Revel'Home).
+- 918 : `connexions_agence.synchro_depuis / derniere_synchro / bilan_synchro`, `etat_connexions` enrichi, remise à zéro de la synchro si la clé change.

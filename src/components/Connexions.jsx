@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link2, Trash2 } from 'lucide-react';
-import { supabase, q } from '../lib/supabase.js';
+import { Link2, Trash2, RefreshCw, PlugZap } from 'lucide-react';
+import { supabase, q, appelerFonction } from '../lib/supabase.js';
 import { dateFr } from '../lib/format.js';
 import { Bouton, Champ, Badge, useToast, useConfirm } from './ui.jsx';
 
@@ -13,9 +13,10 @@ const SERVICES = [
   {
     id: 'revelhome',
     nom: "Revel'Home",
-    role: 'Remontée automatique des clients signés (et des contacts) depuis votre espace Revel’Home.',
+    role: 'Remontée automatique, toutes les heures, de vos projets Revel’Home : les clients signés deviennent des dossiers, les autres des contacts dans « Demandes ».',
+    api: true,
     cle: 'Clé API Revel’Home',
-    ou: 'Fournie par Revel’Home (votre interlocuteur ou votre espace pro, rubrique API / intégrations).',
+    ou: 'Dans Revel’Home : Paramètres › API › Créer une clé (elle commence par rvh_ et n’est affichée qu’une fois).',
     identifiant: null,
   },
   {
@@ -67,6 +68,17 @@ function CarteService({ s, etat, agenceId, onChange, toast, confirmer }) {
     } catch (err) { toast(err.message, 'erreur'); }
     setEnvoi(false);
   };
+  const [action, setAction] = useState(null);
+  const lancer = async (a) => {
+    setAction(a);
+    try {
+      const r = await appelerFonction('revelhome', { action: a, agence_id: agenceId || null });
+      if (a === 'tester') toast(r.ok ? r.message : `Échec : ${r.message}`, r.ok ? 'ok' : 'erreur');
+      else toast(r.ok ? `${r.projets} projet(s) lus : ${r.crees} dossier(s) créé(s), ${r.mis_a_jour} mis à jour, ${r.contacts || 0} contact(s)${r.reste ? ' — la suite arrive à la prochaine synchronisation' : ''}` : `Échec : ${r.message}`, r.ok ? 'ok' : 'erreur');
+      onChange();
+    } catch (err) { toast(err.message, 'erreur'); }
+    setAction(null);
+  };
   const retirer = async () => {
     if (!(await confirmer(`Retirer la connexion ${s.nom} ? La clé sera effacée du coffre et la synchronisation s’arrêtera.`, { danger: true, libelle: 'Retirer' }))) return;
     try { await q(supabase.rpc('supprimer_connexion', { p_service: s.id, p_agence: agenceId || null })); toast('Connexion retirée'); onChange(); }
@@ -87,7 +99,18 @@ function CarteService({ s, etat, agenceId, onChange, toast, confirmer }) {
           {etat.dernier_test && <><dt>Dernier essai</dt><dd>{dateFr(etat.dernier_test)}{etat.message ? ` — ${etat.message}` : ''}</dd></>}
         </dl>
       )}
-      {etat?.statut === 'enregistree' && (
+      {etat?.derniere_synchro && (
+        <p className="discret">Dernière synchronisation le {dateFr(etat.derniere_synchro)}
+          {etat.bilan_synchro ? ` : ${etat.bilan_synchro.projets || 0} projet(s) lus, ${etat.bilan_synchro.crees || 0} dossier(s) créé(s), ${etat.bilan_synchro.mis_a_jour || 0} mis à jour, ${etat.bilan_synchro.contacts || 0} contact(s)${(etat.bilan_synchro.erreurs || []).length ? `, ${etat.bilan_synchro.erreurs.length} erreur(s)` : ''}.` : '.'}</p>
+      )}
+      {etat && s.api && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+          <Bouton type="button" variante="secondaire" chargement={action === 'tester'} onClick={() => lancer('tester')}><PlugZap size={16} /> Tester la connexion</Bouton>
+          <Bouton type="button" variante="secondaire" chargement={action === 'synchroniser'} disabled={etat.statut !== 'ok'} onClick={() => lancer('synchroniser')}><RefreshCw size={16} /> Synchroniser maintenant</Bouton>
+        </div>
+      )}
+      {etat?.statut === 'enregistree' && s.api && <p className="discret">Cliquez sur « Tester la connexion » : si la clé est acceptée, la synchronisation automatique démarre.</p>}
+      {etat?.statut === 'enregistree' && !s.api && (
         <p className="discret">La clé est prête. La synchronisation automatique s’activera dès que le branchement {s.nom} sera finalisé par l’équipe ; en attendant, rien ne change dans votre fonctionnement actuel.</p>
       )}
       <form className="formulaire" style={{ marginTop: 12 }} onSubmit={enregistrer}>
