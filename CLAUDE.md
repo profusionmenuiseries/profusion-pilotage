@@ -103,3 +103,11 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 - Test d'étanchéité du 15/12 (transaction annulée) : dirigeant B refusé sur réglages, clé et lecture de A ; poseur refusé ; usage normal de B accepté.
 - E-mails de connexion (mot de passe oublié, invitation…) : modèles FR au logo ProFusion dans Supabase Auth (`supabase/templates/auth/`).
   SMTP Brevo pré-rempli (expéditeur vérifié contact@profusionmenuiseries.com, smtp-relay.brevo.com:587, identifiant bd8643001@smtp-brevo.com) : identifiant et clé SMTP saisis par Xavier.
+
+## Ouverture des 5 adhérents pilotes (15/12/2026, 16h03)
+
+- DP Menuiserie (premium), Ecobaie, L'Habitat Français, Green Patrimoine, J2M Menuiserie (découverte) : société + agence + dirigeant
+  (direction, accès chiffres), `reference_connect` = id ProFusion Connect. Invitation e-mail envoyée (SMTP Brevo, modèle ProFusion).
+- Ouverture d'accès = invitation (`inviteUserByEmail`) : plus aucun mot de passe provisoire généré ni affiché. Annulation complète si une étape échoue.
+- `console-reseau` accepte aussi l'action « ouvrir » appelée par la base (pg_net + `x-lms-secret` lu dans le coffre).
+- Front : arrivée par un lien `type=invite|recovery` → écran « nouveau mot de passe » (`src/lib/auth.jsx`). À reporter sur LMS.
