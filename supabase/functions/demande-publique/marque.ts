@@ -9,8 +9,10 @@ export const ENTREPRISE_DEFAUT = PROFUSION ? "votre artisan" : "Les Menuiseries 
 export const nomEntreprise = (raison?: string | null) => (raison || "").trim() || ENTREPRISE_DEFAUT;
 /** Adresse publique de l'application (liens envoyés aux clients et aux équipes) */
 export const SITE = Deno.env.get("SITE_URL") ?? (PROFUSION ? "https://profusion-pilotage.vercel.app" : "https://lms-pilotage.vercel.app");
-/** Expéditeur par défaut si l'agence n'a pas renseigné le sien (doit être validé chez Brevo) */
-export const EXPEDITEUR_DEFAUT = Deno.env.get("EXPEDITEUR_DEFAUT") ?? (PROFUSION ? "propulse@profusionmenuiseries.fr" : "lesmenuiseriesdusoleil@gmail.com");
+/** Expéditeur par défaut si l'agence n'a pas renseigné le sien (doit être validé chez Brevo).
+ *  Jamais écrit dans le code : réglé par le secret EXPEDITEUR_DEFAUT des fonctions. Inutile en instance ProFusion
+ *  (chaque adhérent envoie depuis sa propre adresse). */
+export const EXPEDITEUR_DEFAUT = Deno.env.get("EXPEDITEUR_DEFAUT") ?? "";
 /** Logo par défaut de l'instance */
 export const LOGO_DEFAUT = `${SITE}${PROFUSION ? "/profusion/logo.png" : "/logo.png"}`;
 

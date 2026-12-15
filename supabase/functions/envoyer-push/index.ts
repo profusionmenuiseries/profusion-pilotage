@@ -1,6 +1,6 @@
 // LMS PILOTAGE — envoi des notifications push (appelé par la base à chaque nouvelle notification)
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { EXPEDITEUR_DEFAUT } from "./marque.ts";
+import { EXPEDITEUR_DEFAUT, SITE } from "./marque.ts";
 import webpush from "npm:web-push@3.6.7";
 
 Deno.serve(async (req) => {
@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
 
   const pub = (await admin.rpc("config_serveur", { p_nom: "vapid_public" })).data;
   const priv = (await admin.rpc("config_serveur", { p_nom: "vapid_private" })).data;
-  webpush.setVapidDetails(`mailto:${EXPEDITEUR_DEFAUT}`, pub, priv);
+  webpush.setVapidDetails(EXPEDITEUR_DEFAUT ? `mailto:${EXPEDITEUR_DEFAUT}` : SITE, pub, priv);
 
   const charge = JSON.stringify({ titre: n.titre, message: n.message || "", lien: n.lien || "/notifications" });
   let envoyes = 0;
