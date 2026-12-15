@@ -2,7 +2,7 @@
 // Ouvrir l'appli à un adhérent, suspendre / réactiver son accès, suivre l'usage.
 // Aucune donnée client ni aucun chiffre d'un adhérent n'est visible ici : seulement l'usage.
 import { useEffect, useState } from 'react';
-import { LogOut, Plus, RefreshCw, Copy, Mail, Eye, Users } from 'lucide-react';
+import { LogOut, Plus, RefreshCw, Copy, Eye, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../lib/auth.jsx';
 import { MARQUE } from '../lib/marque.js';
@@ -142,18 +142,11 @@ function OuvrirAcces({ onFermer, onOuvert }) {
 }
 
 function AccesCree({ r, onFermer }) {
-  const toast = useToast();
-  const copier = () => navigator.clipboard?.writeText(r.message).then(() => toast('Message copié'), () => null);
-  const mailto = `mailto:${encodeURIComponent(r.identifiant)}?subject=${encodeURIComponent(`Votre accès ${MARQUE.appli}`)}&body=${encodeURIComponent(r.message)}`;
   return (
     <Modal titre="Accès ouvert" onClose={onFermer}>
-      <p>Le compte dirigeant est créé. Transmettez-lui ces identifiants (le mot de passe provisoire ne sera plus affiché ensuite) :</p>
-      <textarea readOnly rows={12} value={r.message} style={{ width: '100%' }} onFocus={(e) => e.target.select()} />
-      <div className="actions-bas">
-        <Bouton variante="secondaire" onClick={copier}><Copy size={16} /> Copier</Bouton>
-        <a className="btn btn-secondaire" href={mailto}><Mail size={16} /> Envoyer par e-mail</a>
-        <Bouton onClick={onFermer}>Terminé</Bouton>
-      </div>
+      <p>Le compte dirigeant est créé. Une invitation aux couleurs ProFusion vient d’être envoyée à <strong>{r.identifiant}</strong> : il clique sur le lien, choisit lui-même son mot de passe et arrive dans l’appli.</p>
+      <p className="discret">Aucun mot de passe n’est affiché ni transmis par ProFusion. Lien valable 24 h ; s’il expire, l’adhérent utilise « Mot de passe oublié ? » sur {r.site}.</p>
+      <div className="actions-bas"><Bouton onClick={onFermer}>Terminé</Bouton></div>
     </Modal>
   );
 }

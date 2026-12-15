@@ -3,13 +3,16 @@ import { supabase, COLS_PROFIL } from './supabase.js';
 import { erreurReseau, memoriserProfil, relireProfil, effacerHorsLigne } from './horsLigne.js';
 
 const AuthCtx = createContext(null);
+// Arrivée par un lien d'invitation ou de mot de passe oublié : la personne choisit d'abord son mot de passe
+// (lu au chargement, avant que la session ne soit tirée de l'adresse)
+const LIEN_MOT_DE_PASSE = typeof window !== 'undefined' && /type=(invite|recovery)/.test(window.location.hash || '');
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [profil, setProfil] = useState(null);
   const [equipe, setEquipe] = useState([]);
   const [chargement, setChargement] = useState(true);
-  const [recuperation, setRecuperation] = useState(false);
+  const [recuperation, setRecuperation] = useState(LIEN_MOT_DE_PASSE);
   const [agences, setAgences] = useState([]);
   // Identité de l'entreprise de l'utilisateur (raison sociale, logo) : affichée dans l'appli et sur les documents
   const [identite, setIdentite] = useState(null);

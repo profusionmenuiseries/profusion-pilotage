@@ -30,7 +30,10 @@ Deno.serve(async (req) => {
     const cle = req.headers.get("x-cle-connect");
     const cleAttendue = Deno.env.get("CLE_CONNECT");
     const viaConnect = !!cle && !!cleAttendue && cle === cleAttendue;
-    if (!viaConnect) {
+    // Appel par la base (pg_net) avec le secret serveur rangé dans le coffre : ouverture d'accès uniquement
+    const secretServeur = (await admin.rpc("config_serveur", { p_nom: "lms_cron_secret" })).data;
+    const viaServeur = !!secretServeur && req.headers.get("x-lms-secret") === secretServeur && body.action === "ouvrir";
+    if (!viaConnect && !viaServeur) {
       const jwt = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
       const { data: u } = await admin.auth.getUser(jwt);
       if (!u?.user) return json({ error: "Session invalide, reconnectez-vous." }, 401);
@@ -80,24 +83,28 @@ Deno.serve(async (req) => {
         agence_id: ag.id, raison_sociale: nomSociete, adresse: t(body.adresse), telephone: t(body.telephone, 40), email, siret: t(body.siret, 20),
         titulaire_compte: nomSociete, acompte_pct: 30, attestation_tva_actif: true,
       }, { onConflict: "agence_id" });
-      const mdp = motDePasse();
-      const { data: compte, error: e3 } = await admin.auth.admin.createUser({
-        email, password: mdp, email_confirm: true,
-        app_metadata: { role: "direction", agence_id: ag.id },
-        user_metadata: { prenom: t(body.prenom, 80) || "", nom: t(body.nom, 80) || "", telephone: t(body.telephone, 40) },
+      // Invitation par e-mail (modèle ProFusion) : la personne choisit elle-même son mot de passe, personne d'autre ne le voit
+      const { data: compte, error: e3 } = await admin.auth.admin.inviteUserByEmail(email, {
+        redirectTo: SITE,
+        data: { prenom: t(body.prenom, 80) || "", nom: t(body.nom, 80) || "", telephone: t(body.telephone, 40) },
       });
-      if (e3) {
+      const annuler = async () => {
+        if (compte?.user) await admin.auth.admin.deleteUser(compte.user.id);
         await admin.from("parametres_agence").delete().eq("agence_id", ag.id);
         await admin.from("agences").delete().eq("id", ag.id);
         await admin.from("societes").delete().eq("id", soc.id);
-        return json({ error: e3.message.includes("already") ? "Un compte existe déjà avec cet e-mail." : e3.message }, 400);
+      };
+      if (e3 || !compte?.user) {
+        await annuler();
+        return json({ error: e3?.message?.includes("already") ? "Un compte existe déjà avec cet e-mail." : (e3?.message || "Invitation impossible.") }, 400);
       }
-      await admin.from("profils").update({ role: "direction", actif: true, agence_id: ag.id, acces_chiffres: true }).eq("id", compte.user.id);
-      await admin.from("adherents_acces").insert({
+      await admin.auth.admin.updateUserById(compte.user.id, { app_metadata: { role: "direction", agence_id: ag.id } });
+      const { error: e4 } = await admin.from("profils").update({ role: "direction", actif: true, agence_id: ag.id, acces_chiffres: true }).eq("id", compte.user.id);
+      const { error: e5 } = e4 ? { error: e4 } : await admin.from("adherents_acces").insert({
         societe_id: soc.id, statut: "actif", formule, reference_connect: t(body.reference_connect, 80), contact_email: email, ouvert_par: operateur,
       });
-      const message = `Bonjour ${t(body.prenom, 80) || ""},\n\nVotre appli de gestion ${APPLI} est ouverte pour ${nomSociete}.\n\nAdresse : ${SITE}\nIdentifiant : ${email}\nMot de passe provisoire : ${mdp}\n\nÀ la première connexion, changez votre mot de passe dans « Mon compte », renseignez votre logo et vos coordonnées dans Paramètres, puis créez les comptes de votre équipe.\n\nL'équipe ProFusion`;
-      return json({ ok: true, societe_id: soc.id, agence_id: ag.id, identifiant: email, mot_de_passe: mdp, message, site: SITE });
+      if (e4 || e5) { await annuler(); return json({ error: (e4 || e5)!.message }, 400); }
+      return json({ ok: true, societe_id: soc.id, agence_id: ag.id, identifiant: email, invitation_envoyee: true, site: SITE });
     }
 
     if (body.action === "suspendre" || body.action === "reactiver") {
