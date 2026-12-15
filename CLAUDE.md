@@ -31,9 +31,8 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 - Tests : `npm test` doit rester vert ; build : `VITE_MARQUE=profusion vite build`.
 - Double authentification : `904_mfa_obligatoire.sql` (base) + `GardeDoubleAuth` (écran) + `mfaManquant()` (fonctions serveur).
   Toute nouvelle fonction serveur appelée par un utilisateur connecté doit appeler `mfaManquant(jwt)`.
-- ⚠️ DÉVELOPPEMENT : double authentification DÉSACTIVÉE depuis le 12/12/2026 à la demande de Xavier (`parametres.mfa_obligatoire = false`).
-  À réactiver AVANT toute donnée réelle ou ouverture à un adhérent : `update parametres set mfa_obligatoire = true where id = 1;`
-  (l'ouverture d'un accès adhérent est bloquée par la base tant qu'elle est désactivée).
+- Double authentification RÉACTIVÉE le 15/12/2026 (`parametres.mfa_obligatoire = true`) : obligatoire pour dirigeants et opérateurs.
+  Ne plus la désactiver sans décision explicite de Xavier. Comptes de démo (société de démonstration) exemptés.
 
 ## Règle de synchronisation avec LMS Pilotage (décision de Xavier, 12/12/2026)
 
@@ -81,3 +80,10 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 - Console : « Équipe ProFusion » (opérateurs) : ajout par e-mail, compte sans société, lien pour choisir le mot de passe.
 - Le compte de Xavier (x.maltzeff@) est opérateur depuis le 13/12 (plus rattaché à la société de démo).
 - Choix de Xavier (13/12) : PAS d'accès aux vraies données des adhérents (ni assistance, ni accès permanent) — 913 inchangé.
+
+
+## Mise en service (15/12/2026)
+
+- Vercel : double authentification active sur le compte. Supabase : protection contre les mots de passe compromis activée.
+- Fonctions serveur redéployées sans adresse e-mail dans le code (espace-client v2 avec empreinte SHA-256 du devis signé, documents, relances, geocodage).
+- Reste avant ouverture : cadre juridique (CGU, contrat de sous-traitance RGPD), test réel avec 2–3 adhérents pilotes.
