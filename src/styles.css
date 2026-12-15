@@ -2372,3 +2372,11 @@ html[data-marque="profusion"] .cx-soleil { box-shadow: 0 0 120px 10px rgba(165, 
   .nav a { width: 38px; height: 38px; }
   .nav-bloc + .nav-bloc { margin-top: 4px; padding-top: 6px; }
 }
+
+/* Téléphone : la page ne glisse plus à gauche ou à droite (seuls les tableaux et bandeaux défilent dans leur cadre) */
+html, body { max-width: 100%; overflow-x: hidden; overscroll-behavior-x: none; }
+#root { overflow-x: clip; }
+img, svg, video, canvas, iframe { max-width: 100%; }
+/* iPhone : un champ en moins de 16 px fait zoomer la page au toucher (et la décale) */
+@media (max-width: 900px) { input, select, textarea { font-size: 16px; } }
+.etapes-installation { margin: 8px 0 12px; padding-left: 20px; line-height: 1.7; }

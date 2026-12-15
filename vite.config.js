@@ -15,8 +15,8 @@ export default defineConfig(({ mode }) => {
       return html
         .replaceAll('LMS Pilotage', 'ProFusion Pilotage')
         .replace('/manifest.webmanifest', '/profusion/manifest.webmanifest')
-        .replace('/favicon.png?v=2', '/profusion/favicon.png')
-        .replace('/apple-touch-icon.png?v=2', '/profusion/icon-192.png')
+        .replace('/favicon.png?v=2', '/profusion/favicon.png?v=3')
+        .replace('/apple-touch-icon.png?v=2', '/profusion/apple-touch-icon.png?v=3')
         // Couleurs ProFusion appliquées dès le premier affichage (avant le chargement de l'appli)
         .replace('<html lang="fr">', '<html lang="fr" data-marque="profusion">')
         .replace('<meta name="theme-color" content="#F1F4F9" />', '<meta name="theme-color" content="#062544" />');

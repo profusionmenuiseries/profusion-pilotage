@@ -15,6 +15,7 @@ import { useActions } from './Actions.jsx';
 import { interpreter } from '../lib/assistant.js';
 import BandeauPush from './BandeauPush.jsx';
 import BandeauHorsLigne from './BandeauHorsLigne.jsx';
+import InstallerAppli from './InstallerAppli.jsx';
 import BoutonAnnuler from './Annuler.jsx';
 import { Messagerie } from '../pages/Chat.jsx';
 
@@ -188,7 +189,7 @@ export default function Layout({ children }) {
             <button className="icone-btn haut-seul-bureau" onClick={auth.deconnexion} title="Se déconnecter" aria-label="Se déconnecter"><LogOut size={18} /></button>
           </div>
         </header>
-        <main className="contenu"><BandeauHorsLigne />{loc.pathname === '/' && <BandeauPush />}{children}</main>
+        <main className="contenu"><BandeauHorsLigne /><InstallerAppli />{loc.pathname === '/' && <BandeauPush />}{children}</main>
       </div>
 
       <nav className="nav-bas" aria-label="Navigation rapide">
