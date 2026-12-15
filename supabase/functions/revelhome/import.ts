@@ -33,6 +33,9 @@ const familleDepuis = (t: string) => {
 };
 
 
+// Identifiants possibles d'un projet : ancien numéro Revel'Home (celui de la passerelle et des liens) et identifiant API prj_…
+const idsDe = (p: any) => [...new Set([p.id, p.api_id].filter(Boolean).map((x: any) => String(x).replace(/[^\w-]/g, "")))];
+
 export async function importerProjets(admin: any, agence: string, liste: any[], source = "api") {
     // deno-lint-ignore no-explicit-any
   const projets: any[] = liste;
@@ -79,7 +82,8 @@ export async function importerProjets(admin: any, agence: string, liste: any[], 
         const e0 = etapeDepuisStatut(p.statut, dv0.some((d) => d.signe), payes0);
         const signe0 = RANG.indexOf(e0) >= 2;
         const nums0 = dv0.map((d) => d.numero).filter(Boolean);
-        const { data: deja } = await admin.from("chantiers").select("id, client_id").eq("agence_id", agence).or(`revelhome->>id.eq.${String(p.id).replace(/[^\w-]/g, "")},and(source_externe.eq.revelhome,ref_externe.eq.${String(p.id).replace(/[^\w-]/g, "")})${nums0.length ? `,ref_externe.in.(${nums0.map((n: string) => String(n).replace(/[^\w-]/g, "")).join(",")})` : ""}`).limit(1);
+        const ids = idsDe(p);
+        const { data: deja } = await admin.from("chantiers").select("id, client_id").eq("agence_id", agence).or(`revelhome->>id.in.(${ids.join(",")}),revelhome->>api_id.in.(${ids.join(",")}),and(source_externe.eq.revelhome,ref_externe.in.(${ids.join(",")}))${nums0.length ? `,ref_externe.in.(${nums0.map((n: string) => String(n).replace(/[^\w-]/g, "")).join(",")})` : ""}`).limit(1);
         // Chantiers déjà terminés dans Revel'Home (solde payé, terminé, archivé) : pas de création, seulement la mise à jour
         const fini = /solde paye|termine|archive/.test(norm(p.statut));
         if (!deja?.length && (!signe0 || fini)) {
@@ -97,9 +101,10 @@ export async function importerProjets(admin: any, agence: string, liste: any[], 
               derniere_activite: p.date_iso ? `${p.date_iso}T09:00:00Z` : null,
             };
             if (commercial0) ligneD.commercial_id = commercial0;
-            const { data: exD } = await admin.from("demandes").select("id, statut").eq("agence_id", agence).eq("source", "revelhome").eq("ref_externe", String(p.id)).maybeSingle();
+            const { data: exD } = await admin.from("demandes").select("id, statut").eq("agence_id", agence).eq("source", "revelhome").in("ref_externe", idsDe(p)).limit(1).maybeSingle();
             const RG: Record<string, number> = { nouvelle: 0, contactee: 1, rdv_pris: 2, devis_envoye: 3, convertie: 4, perdue: 4 };
             if (exD) {
+              if (p.api) for (const k of ["telephone", "email", "adresse", "code_postal", "ville", "projet", "familles", "devis_numero", "montant_ht", "derniere_activite", "prenom"]) if (ligneD[k] == null || (Array.isArray(ligneD[k]) && !(ligneD[k] as unknown[]).length)) delete ligneD[k];
               const garde = exD.statut === "convertie" || (statut !== "perdue" && (RG[exD.statut] ?? 0) > (RG[statut] ?? 0));
               await admin.from("demandes").update({ ...ligneD, statut: garde ? exD.statut : statut }).eq("id", exD.id);
             } else {
@@ -180,10 +185,10 @@ export async function importerProjets(admin: any, agence: string, liste: any[], 
       const dateDevis = dates("date")[0] || null;
 
       // Dossier existant : même projet Revel'Home, ou même n° de devis ProDevis
-      const COLS = "id, etape, devis_vues, devis_envoye_le, source_externe, date_signature, date_devis";
-      let { data: ch } = await admin.from("chantiers").select(COLS).eq("agence_id", agence).eq("source_externe", "revelhome").eq("ref_externe", String(p.id)).maybeSingle();
+      const COLS = "id, etape, devis_vues, devis_envoye_le, source_externe, date_signature, date_devis, revelhome";
+      let ch = (await admin.from("chantiers").select(COLS).eq("agence_id", agence).eq("source_externe", "revelhome").in("ref_externe", idsDe(p)).limit(1)).data?.[0] || null;
       // Projet déjà relié à un dossier LMS (dossier créé à la main ou depuis ProDevis, puis rattaché)
-      if (!ch) ch = (await admin.from("chantiers").select(COLS).eq("agence_id", agence).eq("revelhome->>id", String(p.id)).limit(1)).data?.[0] || null;
+      if (!ch) ch = (await admin.from("chantiers").select(COLS).eq("agence_id", agence).or(`revelhome->>id.in.(${idsDe(p).join(",")}),revelhome->>api_id.in.(${idsDe(p).join(",")})`).limit(1)).data?.[0] || null;
       if (!ch && numeros.length) {
         const { data: parRef } = await admin.from("chantiers").select(COLS).eq("agence_id", agence).in("ref_externe", numeros).limit(1);
         ch = parRef?.[0] || null;
@@ -192,7 +197,7 @@ export async function importerProjets(admin: any, agence: string, liste: any[], 
           if (parDevis?.[0]) ch = (await admin.from("chantiers").select(COLS).eq("id", parDevis[0].chantier_id).single()).data;
         }
       }
-      const rh = { id: String(p.id), statut: p.statut, maj: p.date || null, url: `https://pro.revelhome.app/projet/${p.id}`, titre: p.titre || null,
+      const rh: any = { id: String(p.id), ...(p.api_id ? { api_id: p.api_id } : {}), ...(p.montants_ttc ? { montants_ttc: p.montants_ttc } : {}), statut: p.statut, maj: p.date || null, url: `https://pro.revelhome.app/projet/${p.id}`, titre: p.titre || null,
         reglements: regl.map((r) => ({ type: r.type, devis: r.devis || null, statut: r.statut, ttc: r.ttc ?? null, paye_le: r.paye_le || null })), synchro: new Date().toISOString() };
       const commercial = (p.equipe || []).map((i: string) => initiales[i]).find(Boolean) || null;
       const titre = p.titre && !/^\d{6,}/.test(p.titre) ? p.titre : (devis[0]?.libelle && !/^\d+$/.test(devis[0].libelle) ? devis[0].libelle : `Projet Revel'Home ${p.id}`);
@@ -210,20 +215,31 @@ export async function importerProjets(admin: any, agence: string, liste: any[], 
         bilan.crees++;
       } else {
         const etape = etapeApres(ch.etape, etapeRh);
-        const majCh: Record<string, unknown> = { etape, revelhome: rh, devis_vues: Math.max(ch.devis_vues || 0, vues) };
+        // API : la carte garde les règlements déjà connus (l'API ne les fournit pas)
+        if (p.api && ch.revelhome) { rh.reglements = ch.revelhome.reglements || []; rh.url = ch.revelhome.url || rh.url; }
+        const majCh: Record<string, unknown> = { etape, revelhome: p.api ? { ...(ch.revelhome || {}), ...rh } : rh, devis_vues: Math.max(ch.devis_vues || 0, vues) };
         // Prix et TVA : Revel'Home fait foi pour ses propres dossiers, et pour tout dossier dont le devis est signé
         if (prix && (signes.length || ch.source_externe === "revelhome")) { majCh.prix_vente_ht = prix; majCh.taux_tva = tauxDossier; }
-        if (estSigne && dateSignature && (ch.source_externe === "revelhome" || !ch.date_signature)) majCh.date_signature = dateSignature;
-        if (dateDevis && (ch.source_externe === "revelhome" || !ch.date_devis)) majCh.date_devis = dateDevis;
+        if (estSigne && dateSignature && ((ch.source_externe === "revelhome" && !p.api) || !ch.date_signature)) majCh.date_signature = dateSignature;
+        if (dateDevis && ((ch.source_externe === "revelhome" && !p.api) || !ch.date_devis)) majCh.date_devis = dateDevis;
         await admin.from("chantiers").update(majCh).eq("id", ch.id);
         bilan.mis_a_jour++;
       }
       for (const d of tous) {
         if (!d.numero) continue;
-        const ligne: Record<string, unknown> = { chantier_id: ch.id, numero: d.numero, libelle: d.libelle && !/^\d+$/.test(d.libelle) ? d.libelle : null, statut: d.annule ? "refuse" : d.signe ? "signe" : "envoye", vues: Number(d.vues) || 0, source: "revelhome", ...(d.ttc ? { montant_ht: ht(d), taux_tva: tva(d) } : {}), ...(d.signe && d.signe_le ? { signe_le: `${d.signe_le}T12:00:00Z` } : {}) };
+        const ligne: Record<string, unknown> = { chantier_id: ch.id, numero: d.numero, statut: d.annule ? "refuse" : d.signe ? "signe" : "envoye", source: "revelhome",
+          // API : libellé et consultations ne sont pas fournis -> jamais effacés
+          ...(p.api && d.libelle === undefined ? {} : { libelle: d.libelle && !/^\d+$/.test(d.libelle) ? d.libelle : null }),
+          ...(p.api && d.vues === undefined ? {} : { vues: Number(d.vues) || 0 }), ...(d.ttc ? { montant_ht: ht(d), taux_tva: tva(d) } : {}), ...(d.signe && d.signe_le ? { signe_le: `${d.signe_le}T12:00:00Z` } : {}) };
         const { data: exD } = await admin.from("devis_client").select("id, statut, signe_le").eq("chantier_id", ch.id).eq("numero", d.numero).maybeSingle();
         // Revel'Home indique le(s) devis accepté(s) : il fait foi (une variante marquée à tort « signée » repasse « envoyée »)
-        if (exD) await admin.from("devis_client").update({ ...ligne, statut: signes.length || exD.statut !== "signe" ? ligne.statut : "signe", ...(ligne.statut !== "signe" && signes.length ? { signe_le: null } : {}) }).eq("id", exD.id);
+        if (exD) {
+          const statut = signes.length || exD.statut !== "signe" ? ligne.statut : "signe";
+          // API : un devis déjà signé n'est jamais « dé-signé », et sa date de signature n'est jamais effacée
+          const majD = p.api ? { ...ligne, statut: exD.statut === "signe" ? "signe" : statut, ...(exD.signe_le ? { signe_le: exD.signe_le } : {}) }
+            : { ...ligne, statut, ...(ligne.statut !== "signe" && signes.length ? { signe_le: null } : {}) };
+          await admin.from("devis_client").update(majD).eq("id", exD.id);
+        }
         else await admin.from("devis_client").insert(ligne);
         bilan.devis++;
       }
@@ -234,7 +250,7 @@ export async function importerProjets(admin: any, agence: string, liste: any[], 
         if (tot > 0 && Math.abs(tot - prix) > 0.01) await admin.from("chantiers").update({ prix_vente_ht: tot }).eq("id", ch.id);
       }
       // Le contact (demande) de ce projet, s'il existe, passe en « Convertie » et pointe vers le dossier
-      await admin.from("demandes").update({ statut: "convertie", chantier_id: ch.id, etape_externe: p.statut || null }).eq("agence_id", agence).eq("source", "revelhome").eq("ref_externe", String(p.id)).neq("statut", "convertie");
+      await admin.from("demandes").update({ statut: "convertie", chantier_id: ch.id, etape_externe: p.statut || null }).eq("agence_id", agence).eq("source", "revelhome").in("ref_externe", idsDe(p)).neq("statut", "convertie");
       // Règlements Revel'Home : simple information affichée dans la carte Revel'Home du dossier (« acompte payé le… »).
       // Aucune facture ni encaissement n'est créé. Doublons ignorés, total plafonné au TTC des devis signés.
       const numerosSignes = new Set(signes.map((d) => d.numero));
@@ -257,15 +273,15 @@ export async function importerProjets(admin: any, agence: string, liste: any[], 
         retenus.push({ type: r.type, devis: r.devis || null, statut: r.statut, ttc: r.ttc, paye_le: r.paye_le || null });
       }
       // Factures « RH-… » créées par une ancienne version de la passerelle : retirées
-      const { data: anciennes } = await admin.from("factures").select("id, numero").eq("chantier_id", ch.id).like("numero", "RH-%");
+      const { data: anciennes } = p.api ? { data: [] } : await admin.from("factures").select("id, numero").eq("chantier_id", ch.id).like("numero", "RH-%");
       const aRetirer = (anciennes || []).filter((f: any) => !gardees.has(f.numero)).map((f: any) => f.id);
       if (aRetirer.length) {
         await admin.from("encaissements").delete().in("facture_id", aRetirer);
         await admin.from("factures").delete().in("id", aRetirer);
         bilan.retirees = (bilan.retirees || 0) + aRetirer.length;
       }
-      // La carte Revel'Home du dossier n'affiche que les règlements retenus (devis acceptés, sans doublon)
-      await admin.from("chantiers").update({ revelhome: { ...rh, reglements: retenus } }).eq("id", ch.id);
+      // La carte Revel'Home du dossier n'affiche que les règlements retenus (devis acceptés, sans doublon) ; l'API n'en fournit pas
+      if (!p.api) await admin.from("chantiers").update({ revelhome: { ...rh, reglements: retenus } }).eq("id", ch.id);
     } catch (e) { bilan.erreurs.push(`${p.id} : ${(e as Error).message}`); }
   }
   await admin.from("imports").insert({ agence_id: agence, source: "revelhome", fichier: `${source} (${projets.length} projets)`, crees: bilan.crees, mis_a_jour: bilan.mis_a_jour, ignores: (bilan.ignores || 0) + bilan.erreurs.length });

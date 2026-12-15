@@ -122,3 +122,8 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 - Non vérifié : aucun appel réel à l'API (pas encore de clé adhérent). Règlements, RDV et PV : pas d'endpoint de lecture (webhooks seulement, installés par Revel'Home).
 - 918 : `connexions_agence.synchro_depuis / derniere_synchro / bilan_synchro`, `etat_connexions` enrichi, remise à zéro de la synchro si la clé change.
 - Reporté sur LMS le 15/12 (migration LMS 095 = 915 + 918 sans `mfa_ok`, testée en transaction annulée + étanchéité A/B ; fonction `revelhome` déployée ; Paramètres > Connexions).
+- 15/12 16h35 : 1re synchro API sur LMS Fréjus → doublons (ids prj_ ≠ anciens numéros) et infos écrasées (libellés, vues, dates, règlements).
+  Restauré depuis `journal` (validé par Xavier). Correctif : rapprochement des anciens numéros (version API 2026.07-beta1, signature
+  created_at + devis + adresse), jamais d'effacement de ce que l'API ne fournit pas, synchro refusée si statut ≠ « ok », simulation sans écriture.
+  Simulation Fréjus après correctif : 919/919 anciens numéros trouvés, 171 dossiers + 506 contacts reconnus, 0 dossier créé, 3 contacts créés, 239 terminés ignorés.
+  `amount` = TTC en euros (vérifié 7/8). LMS : cron `revelhome-synchro` désactivé et connexion Fréjus en « enregistree » jusqu'à validation de Xavier.

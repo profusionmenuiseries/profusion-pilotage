@@ -12,11 +12,14 @@ import { importerProjets } from "./import.ts";
 
 const API = "https://api.revelhome.app";
 const VERSION = "2026.12-beta1";
-// L'unité du champ « amount » des devis n'est pas précisée par la documentation (euros ou centimes ?).
-// Tant qu'elle n'est pas vérifiée sur un vrai compte, les montants ne sont PAS repris (ils restent visibles dans la carte Revel'Home).
+// « amount » = montant TTC en euros (vérifié le 15/12/2026 sur 7 devis LMDS sur 8). Le taux de TVA n'est pas fourni :
+// le HT n'est donc pas recalculé ; les TTC sont gardés dans la carte Revel'Home du dossier (montants_ttc).
 const MONTANTS_FIABLES = false;
 // Projets traités par appel (le reste est repris à l'appel suivant : la liste est triée par date de modification)
-const LOT = 200;
+const LOT = 100;
+// Version qui renvoie encore les anciens numéros de projet (période de transition Revel'Home) : sert à reconnaître
+// les dossiers et contacts déjà importés par la passerelle, enregistrés sous l'ancien numéro
+const VERSION_ANCIENS_IDS = "2026.07-beta1";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-lms-secret", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
@@ -29,8 +32,8 @@ const STATUTS: Record<string, string> = {
   lost: "Perdu", canceled: "Archivé",
 };
 
-async function appel(cle: string, chemin: string) {
-  const r = await fetch(`${API}${chemin}`, { headers: { Authorization: `Bearer ${cle}`, "X-API-Version": VERSION, Accept: "application/json" } });
+async function appel(cle: string, chemin: string, version = VERSION) {
+  const r = await fetch(`${API}${chemin}`, { headers: { Authorization: `Bearer ${cle}`, "X-API-Version": version, Accept: "application/json" } });
   const texte = await r.text();
   let corps: any = null;
   try { corps = JSON.parse(texte); } catch { /* corps non JSON */ }
@@ -42,7 +45,7 @@ async function appel(cle: string, chemin: string) {
 }
 
 // Projet de l'API -> forme attendue par l'import (identique à la passerelle navigateur)
-function versImport(p: any) {
+function versImport(p: any, ancien: string | null) {
   const contacts = Array.isArray(p.contacts) ? p.contacts : [];
   const client = contacts.find((c: any) => c.role === "client") || contacts[0] || {};
   const nomClient = client.category === "company" && client.company_name
@@ -52,13 +55,18 @@ function versImport(p: any) {
   const initiales = (Array.isArray(p.assigned_to) ? p.assigned_to : []).map((a: any) => `${(a.firstname || "")[0] || ""}${(a.lastname || "")[0] || ""}`.toUpperCase());
   const devis = (Array.isArray(p.quotes) ? p.quotes : []).map((q: any) => ({
     numero: q.reference || q.external_id || String(q.id),
+    ttc_api: Number(q.amount) || null,
     signe: !!q.accepted_at,
     signe_le: q.accepted_at ? String(q.accepted_at).slice(0, 10) : null,
     date: p.created_at ? String(p.created_at).slice(0, 10) : null,
     ...(MONTANTS_FIABLES && Number(q.amount) > 0 ? { ttc: Number(q.amount) } : {}),
   }));
   return {
-    id: String(p.id),
+    // L'ancien numéro reste l'identifiant de référence (celui de la passerelle et des liens Revel'Home)
+    id: ancien || String(p.id),
+    api_id: String(p.id),
+    api: true,
+    montants_ttc: devis.filter((d: any) => d.ttc_api).map((d: any) => ({ numero: d.numero, ttc: d.ttc_api })),
     nom: nomClient || p.name,
     titre: p.name || null,
     statut: STATUTS[p.status] || p.status || "",
@@ -78,10 +86,60 @@ function versImport(p: any) {
   };
 }
 
+// Liste des projets (version actuelle) + anciens numéros rapprochés, sans rien écrire
+async function lireProjets(admin: any, cle: string, depuis: string | null, max: number) {
+  const projets: any[] = [];
+  let curseur: string | null = null;
+  do {
+    const qs = new URLSearchParams({ limit: "100" });
+    if (depuis) qs.set("updated_since", depuis);
+    if (curseur) qs.set("cursor", curseur);
+    const page = await appel(cle, `/v1/projects?${qs}`);
+    for (const p of page?.data || []) if (!projets.some((x) => x.id === p.id)) projets.push(p);
+    curseur = page?.has_more ? page.next_cursor : null;
+  } while (curseur && projets.length < max);
+  const signature = (p: any) => `${p.created_at}|${(p.quotes || []).map((q: any) => q.external_id || q.reference).sort().join(",")}|${p.street_address || ""}|${p.postal_code || ""}`;
+  const anciens = new Map<string, string>();
+  let c2: string | null = null, n = 0;
+  do {
+    const qs = new URLSearchParams({ limit: "100" });
+    if (depuis) qs.set("updated_since", depuis);
+    if (c2) qs.set("cursor", c2);
+    const page = await appel(cle, `/v1/projects?${qs}`, VERSION_ANCIENS_IDS);
+    for (const p of page?.data || []) if (p.id != null && !String(p.id).startsWith("prj_")) anciens.set(signature(p), String(p.id));
+    c2 = page?.has_more ? page.next_cursor : null; n += (page?.data || []).length;
+  } while (c2 && n < max + 100);
+  return projets.map((p) => ({ brut: p, ancien: anciens.get(signature(p)) || null, reste: !!curseur }));
+}
+
+async function simuler(admin: any, agence: string, max: number) {
+  const cle = (await admin.rpc("cle_connexion", { p_agence: agence, p_service: "revelhome" })).data as string | null;
+  if (!cle) throw new Error("pas de clé");
+  const liste = await lireProjets(admin, cle, null, max);
+  const r: any = { projets: liste.length, avec_ancien_numero: 0, dossier_reconnu: 0, contact_reconnu: 0, serait_cree: 0, exemples_crees: [] as any[] };
+  for (const { brut, ancien } of liste) {
+    if (ancien) r.avec_ancien_numero++;
+    const ids = [ancien, brut.id].filter(Boolean).map((x: any) => String(x).replace(/[^\w-]/g, ""));
+    const refs = (brut.quotes || []).map((q: any) => String(q.reference || "").replace(/[^\w-]/g, "")).filter(Boolean);
+    const { data: ch } = await admin.from("chantiers").select("id").eq("agence_id", agence).or(`revelhome->>id.in.(${ids.join(",")}),revelhome->>api_id.in.(${ids.join(",")}),ref_externe.in.(${[...ids, ...refs].join(",")})`).limit(1);
+    if (ch?.length) { r.dossier_reconnu++; continue; }
+    if (refs.length) {
+      const { data: dv } = await admin.from("devis_client").select("chantier_id, chantiers!inner(agence_id)").eq("chantiers.agence_id", agence).in("numero", refs).limit(1);
+      if (dv?.length) { r.dossier_reconnu++; continue; }
+    }
+    const { data: de } = await admin.from("demandes").select("id").eq("agence_id", agence).eq("source", "revelhome").in("ref_externe", ids).limit(1);
+    if (de?.length) { r.contact_reconnu++; continue; }
+    r.serait_cree++;
+    if (r.exemples_crees.length < 10) r.exemples_crees.push({ api: brut.id, ancien, statut: brut.status, cree_le: brut.created_at, devis: refs });
+  }
+  return r;
+}
+
 async function synchroniser(admin: any, agence: string, complet = false) {
   const cle = (await admin.rpc("cle_connexion", { p_agence: agence, p_service: "revelhome" })).data as string | null;
   if (!cle) throw new Error("Aucune clé Revel'Home enregistrée pour cette société");
-  const { data: cnx } = await admin.from("connexions_agence").select("synchro_depuis").eq("agence_id", agence).eq("service", "revelhome").single();
+  const { data: cnx } = await admin.from("connexions_agence").select("synchro_depuis, statut").eq("agence_id", agence).eq("service", "revelhome").single();
+  if (cnx?.statut !== "ok") throw new Error("Synchronisation suspendue : testez d'abord la connexion");
   // Synchro incrémentale : depuis la plus récente modification déjà reçue, moins 10 minutes (dédoublonnage par id)
   const depuis = !complet && cnx?.synchro_depuis ? new Date(new Date(cnx.synchro_depuis).getTime() - 10 * 60000).toISOString() : null;
   const projets: any[] = [];
@@ -98,10 +156,24 @@ async function synchroniser(admin: any, agence: string, complet = false) {
     curseur = page?.has_more ? page.next_cursor : null;
   } while (curseur && projets.length < LOT);
   const reste = !!curseur;
+  // Anciens numéros des mêmes projets (même liste, même ordre, autre version) : rapprochés par dates et devis
+  const signature = (p: any) => `${p.created_at}|${(p.quotes || []).map((q: any) => q.external_id || q.reference).sort().join(",")}|${p.street_address || ""}|${p.postal_code || ""}`;
+  const anciens = new Map<string, string>();
+  try {
+    let c2: string | null = null, n = 0;
+    do {
+      const qs = new URLSearchParams({ limit: "100" });
+      if (depuis) qs.set("updated_since", depuis);
+      if (c2) qs.set("cursor", c2);
+      const page = await appel(cle, `/v1/projects?${qs}`, VERSION_ANCIENS_IDS);
+      for (const p of page?.data || []) if (p.id != null && !String(p.id).startsWith("prj_")) anciens.set(signature(p), String(p.id));
+      c2 = page?.has_more ? page.next_cursor : null; n += (page?.data || []).length;
+    } while (c2 && n < LOT + 100);
+  } catch { /* version retirée par Revel'Home : on continue avec les identifiants prj_ */ }
   const bilan: any = { reste, projets: projets.length, crees: 0, mis_a_jour: 0, contacts: 0, devis: 0, erreurs: [] as string[] };
   // Les projets supprimés ne sont pas listés par l'API ; les projets de la liste donnent déjà le détail complet
   for (let i = 0; i < projets.length; i += 50) {
-    const b = await importerProjets(admin, agence, projets.slice(i, i + 50).map(versImport), "API Revel'Home");
+    const b = await importerProjets(admin, agence, projets.slice(i, i + 50).map((p) => versImport(p, anciens.get(signature(p)) || null)), "API Revel'Home");
     for (const k of ["crees", "mis_a_jour", "contacts", "devis", "clients_crees", "ignores"]) bilan[k] = (bilan[k] || 0) + (b[k] || 0);
     bilan.erreurs.push(...(b.erreurs || []));
   }
@@ -117,6 +189,12 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const secret = (await admin.rpc("config_serveur", { p_nom: "lms_cron_secret" })).data;
     const serveur = !!secret && req.headers.get("x-lms-secret") === secret;
+
+    // Simulation (serveur uniquement) : ce que ferait une synchronisation, sans rien écrire
+    if (serveur && body.action === "simulation" && body.agence_id) {
+      try { return json(await simuler(admin, body.agence_id, Math.min(Number(body.max) || 300, 2000))); }
+      catch (e) { return json({ erreur: (e as Error).message }, 500); }
+    }
 
     // Planification : toutes les sociétés dont la connexion fonctionne
     if (serveur && body.action === "toutes") {
