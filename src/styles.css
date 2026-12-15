@@ -2382,10 +2382,10 @@ img, svg, video, canvas, iframe { max-width: 100%; }
 .etapes-installation { margin: 8px 0 12px; padding-left: 20px; line-height: 1.7; }
 
 /* Cartes repliables du dossier : un appui sur le titre ouvre / ferme */
-.carte.repliable > .carte-tete h2 { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 8px; }
-.carte.repliable > .carte-tete h2::after { content: ''; width: 9px; height: 9px; border-right: 2px solid var(--texte-2); border-bottom: 2px solid var(--texte-2); transform: rotate(45deg) translateY(-2px); transition: transform .15s; margin-left: 2px; flex: none; }
-.carte.repliable.replie > .carte-tete h2::after { transform: rotate(-45deg); }
-.carte.repliable.replie > :not(.carte-tete) { display: none !important; }
-.carte.repliable.replie > .carte-tete { margin-bottom: 0; }
-.carte.repliable.replie { padding-bottom: 14px; }
+.carte.pliable > .carte-tete h2 { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 8px; }
+.carte.pliable > .carte-tete h2::after { content: ''; width: 9px; height: 9px; border-right: 2px solid var(--texte-2); border-bottom: 2px solid var(--texte-2); transform: rotate(45deg) translateY(-2px); transition: transform .15s; margin-left: 2px; flex: none; }
+.carte.pliable.replie > .carte-tete h2::after { transform: rotate(-45deg); }
+.carte.pliable.replie > :not(.carte-tete) { display: none !important; }
+.carte.pliable.replie > .carte-tete { margin-bottom: 0; }
+.carte.pliable.replie { padding-bottom: 14px; }
 .chrono-plus { width: 100%; margin-top: 10px; }
