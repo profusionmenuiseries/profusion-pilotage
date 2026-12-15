@@ -102,4 +102,4 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 - Contrôle en base : `enregistrer_reglages` (voit_chiffres + meme_agence), `enregistrer_cle_service` (direction + meme_agence), clé jamais relisible.
 - Test d'étanchéité du 15/12 (transaction annulée) : dirigeant B refusé sur réglages, clé et lecture de A ; poseur refusé ; usage normal de B accepté.
 - E-mails de connexion (mot de passe oublié, invitation…) : modèles FR au logo ProFusion dans Supabase Auth (`supabase/templates/auth/`).
-  SMTP Brevo pré-rempli (expéditeur contact@profusionmenuiseries.fr, smtp-relay.brevo.com:587) : identifiant et clé SMTP saisis par Xavier.
+  SMTP Brevo pré-rempli (expéditeur vérifié contact@profusionmenuiseries.com, smtp-relay.brevo.com:587, identifiant bd8643001@smtp-brevo.com) : identifiant et clé SMTP saisis par Xavier.
