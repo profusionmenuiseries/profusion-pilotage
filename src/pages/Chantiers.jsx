@@ -409,7 +409,7 @@ function FicheComplete({ c, recharger }) {
             </div>
           )}
           {onglet === 'activite' && <BlocNonConformites c={c} />}
-          {onglet === 'activite' && <div className="carte carte-chrono"><Chronologie c={c} /></div>}
+          {onglet === 'activite' && <div className="carte carte-chrono"><div className="carte-tete"><h2>Activité du dossier</h2></div><Chronologie c={c} /></div>}
           {onglet === 'argent' && voitChiffres && <>
           {voitChiffres && (
           <div className="carte">
@@ -502,13 +502,19 @@ function FicheComplete({ c, recharger }) {
         </div>
         <div className="pile" ref={zoneCote}>
           <div className="carte">
-            <div className="carte-tete"><h2>Informations</h2></div>
+            <div className="carte-tete"><h2>Contact client</h2></div>
             <dl className="infos">
               <dt>Client</dt><dd><Link to={`/clients/${c.client_id}`}>{clientNom}</Link></dd>
-              <dt>Code client ProDevis</dt><dd>{client?.code_externe || '—'}</dd>
               <dt>Téléphone</dt><dd>{client?.telephone ? <><a href={`tel:${client.telephone.replace(/\s/g, '')}`}>{client.telephone}</a> · <button className="lien" onClick={() => setSms(true)}>Envoyer un SMS</button></> : '—'}</dd>
               <dt>E-mail</dt><dd>{client?.email ? <a href={`mailto:${client.email}`}>{client.email}</a> : '—'}</dd>
               <dt>Adresse chantier</dt><dd>{adresse || '—'}{adresse && <> · <a href={lienWaze(adresse)} target="_blank" rel="noreferrer">Waze</a> · <a href={lienGps(adresse)} target="_blank" rel="noreferrer">Maps</a></>}</dd>
+            </dl>
+            {c.instructions && <div className="bandeau bandeau-alerte" style={{ marginTop: 12 }}><strong>Consignes :</strong> {c.instructions}</div>}
+          </div>
+          <div className="carte">
+            <div className="carte-tete"><h2>Détails du dossier</h2></div>
+            <dl className="infos">
+              <dt>Code client ProDevis</dt><dd>{client?.code_externe || '—'}</dd>
               <dt>Commercial</dt><dd>{c.commercial_id ? nomComplet(parId[c.commercial_id]) : '—'}</dd>
               <dt>Responsable</dt><dd>{nomComplet(parId[c.responsable_id || c.commercial_id])}</dd>
               <dt>Devis</dt><dd>{dateFr(c.date_devis)}</dd>
@@ -517,12 +523,9 @@ function FicheComplete({ c, recharger }) {
               <dt>Fin réelle</dt><dd>{dateFr(c.date_fin_reelle)}</dd>
               {voitChiffres && <><dt>Prix TTC</dt><dd>{euro(c.prix_vente_ttc, true)} (TVA {nombre(c.taux_tva)} %)</dd></>}
             </dl>
-            {c.instructions && <div className="bandeau bandeau-alerte" style={{ marginTop: 12 }}><strong>Consignes :</strong> {c.instructions}</div>}
           </div>
-          <details className="repliable carte" open><summary>Client en ligne</summary><BlocEspaceClient chantier={c} recharger={recharger} /></details>
+          <details className="repliable carte"><summary>Client en ligne</summary><BlocEspaceClient chantier={c} recharger={recharger} /></details>
           <details className="repliable carte"><summary>Jalons du parcours</summary><BlocJalons chantier={c} /></details>
-          <ActionsTerrain c={c} clientNom={clientNom} />
-          <BlocTerrain c={c} recharger={recharger} />
         </div>
       </div>
       {sms && <Modal titre={`SMS à ${clientNom || 'au client'}`} onClose={() => setSms(false)} petit><EnvoiSms c={c} onFini={() => setSms(false)} /></Modal>}

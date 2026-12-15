@@ -2388,3 +2388,4 @@ img, svg, video, canvas, iframe { max-width: 100%; }
 .carte.repliable.replie > :not(.carte-tete) { display: none !important; }
 .carte.repliable.replie > .carte-tete { margin-bottom: 0; }
 .carte.repliable.replie { padding-bottom: 14px; }
+.chrono-plus { width: 100%; margin-top: 10px; }

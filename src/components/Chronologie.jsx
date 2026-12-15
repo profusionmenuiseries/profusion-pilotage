@@ -87,16 +87,29 @@ export default function Chronologie({ c }) {
   useEffect(() => { const f = () => recharger(); window.addEventListener('lms:maj', f); return () => window.removeEventListener('lms:maj', f); }, [recharger]);
 
   const aVenir = useMemo(() => (data || []).filter((x) => x.futur).sort((a, b) => a.date.localeCompare(b.date)), [data]);
-  const passes = useMemo(() => (data || []).filter((x) => !x.futur && (filtre === 'tout' || x.groupe === filtre)), [data, filtre]);
+  const [tout, setTout] = useState(false);
+  // Les envois automatiques répétés (point du lundi, rappels…) ne prennent qu'une ligne : la plus récente, avec le nombre d'envois
+  const passes = useMemo(() => {
+    const l = (data || []).filter((x) => !x.futur && (filtre === 'tout' || x.groupe === filtre));
+    const vus = new Map(); const r = [];
+    for (const x of l) {
+      const cle = x.note ? null : `${x.titre}|${x.detail || ''}`;
+      if (cle && vus.has(cle)) { vus.get(cle).repet += 1; continue; }
+      const y = { ...x, repet: 1 }; if (cle) vus.set(cle, y); r.push(y);
+    }
+    return r;
+  }, [data, filtre]);
+  const LIMITE = 6;
+  const visibles = tout ? passes : passes.slice(0, LIMITE);
   const parJour = useMemo(() => {
     const r = [];
-    for (const x of passes) {
+    for (const x of visibles) {
       const j = String(x.date).slice(0, 10);
       if (!r.length || r.at(-1).j !== j) r.push({ j, l: [] });
       r.at(-1).l.push(x);
     }
     return r;
-  }, [passes]);
+  }, [visibles]);
   const nb = (g) => (data || []).filter((x) => !x.futur && (g === 'tout' || x.groupe === g)).length;
   const libJour = (j) => (j === isoJour() ? "Aujourd'hui" : j === isoJour(new Date(Date.now() - 86400000)) ? 'Hier' : dateFr(j));
 
@@ -145,7 +158,7 @@ export default function Chronologie({ c }) {
                 <div key={i} className={`chrono-item ${x.type} ${x.positif ? 'positif' : ''} ${x.note ? 'est-note' : ''}`} style={x.couleur ? { '--c': x.couleur } : undefined}>
                   <span className="chrono-ico">{x.note && parId[x.auteur] ? <Avatar p={parId[x.auteur]} taille={28} /> : <x.icone size={15} />}</span>
                   <div className="chrono-corps">
-                    <div className="chrono-titre"><strong>{x.lien ? <Link to={x.lien}>{x.titre}</Link> : x.titre}</strong>{String(x.date).length > 10 && <time>{heureFr(x.date)}</time>}</div>
+                    <div className="chrono-titre"><strong>{x.lien ? <Link to={x.lien}>{x.titre}</Link> : x.titre}{x.repet > 1 && <span className="discret" style={{ fontWeight: 500 }}> · {x.repet} fois</span>}</strong>{String(x.date).length > 10 && <time>{heureFr(x.date)}</time>}</div>
                     {x.detail && <p>{x.detail}</p>}
                   </div>
                 </div>
@@ -153,6 +166,11 @@ export default function Chronologie({ c }) {
             </li>
           ))}
         </ol>
+      )}
+      {data && passes.length > LIMITE && (
+        <button type="button" className="btn btn-secondaire chrono-plus" onClick={() => setTout((v) => !v)}>
+          {tout ? 'Réduire' : `Voir toute l’activité (${passes.length - LIMITE} de plus)`}
+        </button>
       )}
     </div>
   );
