@@ -31,8 +31,9 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 - Tests : `npm test` doit rester vert ; build : `VITE_MARQUE=profusion vite build`.
 - Double authentification : `904_mfa_obligatoire.sql` (base) + `GardeDoubleAuth` (écran) + `mfaManquant()` (fonctions serveur).
   Toute nouvelle fonction serveur appelée par un utilisateur connecté doit appeler `mfaManquant(jwt)`.
-- Double authentification RÉACTIVÉE le 15/12/2026 (`parametres.mfa_obligatoire = true`) : obligatoire pour dirigeants et opérateurs.
-  Ne plus la désactiver sans décision explicite de Xavier. Comptes de démo (société de démonstration) exemptés.
+- ⚠️ Double authentification DÉSACTIVÉE le 15/12/2026 à 15h29 à la demande de Xavier (réactivée puis retirée le même jour).
+  La base bloque l'ouverture d'un accès adhérent tant qu'elle est désactivée. À réactiver AVANT toute donnée réelle
+  (directive, point 2) : `update parametres set mfa_obligatoire = true where id = 1;`
 
 ## Règle de synchronisation avec LMS Pilotage (décision de Xavier, 12/12/2026)
 
