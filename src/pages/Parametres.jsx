@@ -49,7 +49,10 @@ export default function Parametres() {
   // Le gérant d'une société franchisée règle sa société et son équipe ; le reste est commun au réseau
   const onglets = estReseau
     ? [['societe', 'Ma société'], ['finances', 'Objectifs et finances'], ['revelhome', "Revel'Home"], ['connexions', 'Connexions'], ['envois', 'E-mails et SMS'], ['client', 'Espace client'], ['rdv', 'RDV en ligne'], ['equipe', 'Accès et équipe'], ['agences', 'Sociétés du réseau'], ['parcours', 'Parcours des dossiers'], ['toiles', 'Catalogue de toiles'], ['automatisations', 'Automatisations'], ['rapports', 'Rapports'], ['donnees', 'Données']]
-    : [['societe', 'Ma société'], ['revelhome', "Revel'Home"], ['connexions', 'Connexions'], ['equipe', 'Accès et équipe']];
+    : estProfusion
+      // ProFusion : chaque dirigeant règle ses propres envois et automatisations (contrôle en base : direction de SA société)
+      ? [['societe', 'Ma société'], ['finances', 'Objectifs et finances'], ['envois', 'E-mails et SMS'], ['client', 'Espace client'], ['automatisations', 'Automatisations'], ['revelhome', "Revel'Home"], ['connexions', 'Connexions'], ['equipe', 'Accès et équipe']]
+      : [['societe', 'Ma société'], ['revelhome', "Revel'Home"], ['connexions', 'Connexions'], ['equipe', 'Accès et équipe']];
   const [onglet, setOnglet] = useState('societe');
   return (
     <div>

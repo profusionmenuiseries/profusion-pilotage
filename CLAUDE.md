@@ -95,3 +95,11 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
   ouverts SANS double authentification. Le garde-fou `adherent_exige_mfa` (906) est supprimé par 917.
 - ⚠️ Écart à la directive (point 2), accepté par Xavier. Risque : un mot de passe volé donne accès à toutes les données de la société.
 - Ouverture faite par Xavier depuis la Console (« Ouvrir un accès ») : le mot de passe provisoire n'est jamais transmis à Claude.
+
+## Envois d'e-mails gérés par chaque adhérent (15/12/2026)
+
+- Paramètres (ProFusion, dirigeant) : onglets Objectifs et finances, E-mails et SMS (clé Brevo de SA société), Espace client, Automatisations.
+- Contrôle en base : `enregistrer_reglages` (voit_chiffres + meme_agence), `enregistrer_cle_service` (direction + meme_agence), clé jamais relisible.
+- Test d'étanchéité du 15/12 (transaction annulée) : dirigeant B refusé sur réglages, clé et lecture de A ; poseur refusé ; usage normal de B accepté.
+- E-mails de connexion (mot de passe oublié, invitation…) : modèles FR au logo ProFusion dans Supabase Auth (`supabase/templates/auth/`).
+  SMTP Brevo pré-rempli (expéditeur contact@profusionmenuiseries.fr, smtp-relay.brevo.com:587) : identifiant et clé SMTP saisis par Xavier.
