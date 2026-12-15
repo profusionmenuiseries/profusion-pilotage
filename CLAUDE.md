@@ -88,3 +88,10 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 - Vercel : double authentification active sur le compte. Supabase : protection contre les mots de passe compromis activée.
 - Fonctions serveur redéployées sans adresse e-mail dans le code (espace-client v2 avec empreinte SHA-256 du devis signé, documents, relances, geocodage).
 - Reste avant ouverture : cadre juridique (CGU, contrat de sous-traitance RGPD), test réel avec 2–3 adhérents pilotes.
+
+## Ouverture pilote sans double authentification (917, 15/12/2026)
+
+- Décision de Xavier : 5 adhérents pilotes (DP Menuiserie, Ecobaie, L'Habitat Français, Green Patrimoine, J2M Menuiserie)
+  ouverts SANS double authentification. Le garde-fou `adherent_exige_mfa` (906) est supprimé par 917.
+- ⚠️ Écart à la directive (point 2), accepté par Xavier. Risque : un mot de passe volé donne accès à toutes les données de la société.
+- Ouverture faite par Xavier depuis la Console (« Ouvrir un accès ») : le mot de passe provisoire n'est jamais transmis à Claude.
