@@ -37,8 +37,9 @@ if (import.meta.env.PROD) {
   const verifier = async () => {
     try {
       const html = await (await fetch('/?v=' + Date.now(), { cache: 'no-store' })).text();
-      const actuel = scripts()[0];
-      if (actuel && !html.includes(actuel)) window.location.reload();
+      // Tous les scripts de la page (pas seulement le premier : les polyfills de secours gardent le même nom d'une version à l'autre)
+      const actuels = scripts();
+      if (actuels.length && actuels.some((src) => !html.includes(src))) window.location.reload();
     } catch { /* hors ligne */ }
   };
   setInterval(verifier, 5 * 60 * 1000);
