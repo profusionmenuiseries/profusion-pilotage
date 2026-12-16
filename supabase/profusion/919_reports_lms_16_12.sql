@@ -1,3 +1,23 @@
+-- 919 (16/12/2026) : report des migrations LMS 091 (métré : temps de pose suivi), 092 (fusion sans doublon de commandes), 093 (notification « Devis signé »).
+-- Aucune nouvelle table ; fonctions et déclencheurs limités à la société du dossier (gestionnaires_agence, même agence vérifiée à la fusion).
+
+-- Métré validé : si le temps de pose est corrigé après coup, les heures prévues du dossier suivent.
+create or replace function public.tg_metre_temps_suit()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare h numeric;
+begin
+  if new.statut = 'valide' and (new.entete->'temps'->>'heures') is distinct from (old.entete->'temps'->>'heures') then
+    h := nullif(new.entete->'temps'->>'heures', '')::numeric;
+    if h is not null and h > 0 then
+      update chantiers set heures_prevues = h where id = new.chantier_id;
+    end if;
+  end if;
+  return null;
+end $$;
+revoke execute on function public.tg_metre_temps_suit() from public, anon, authenticated;
+drop trigger if exists metre_temps_suit on metres;
+create trigger metre_temps_suit after update of entete on metres for each row execute function public.tg_metre_temps_suit();
+
 -- Fusion de dossiers : une même commande fournisseur présente dans les deux dossiers n'est plus comptée deux fois.
 CREATE OR REPLACE FUNCTION public.fusionner_dossiers(p_garde uuid, p_absorbe uuid)
  RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
@@ -78,3 +98,25 @@ begin
   where id = p_garde;
   delete from chantiers where id = p_absorbe;
 end $function$;
+
+-- Notification (cloche + push) à la direction de l'agence et au commercial quand un devis vient d'être signé
+create or replace function public.tg_chantier_signe_notif()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare u uuid; cl text; signe_avant boolean;
+begin
+  if new.etape is null or new.etape in ('prospect','devis','perdu') then return null; end if;
+  signe_avant := tg_op = 'UPDATE' and old.etape not in ('prospect','devis','perdu');
+  if signe_avant then return null; end if;
+  -- seulement les signatures récentes (pas l'historique repris lors d'un import)
+  if coalesce(new.date_signature, current_date) < current_date - 3 then return null; end if;
+  select trim(concat_ws(' ', civilite, prenom, nom)) into cl from clients where id = new.client_id;
+  for u in select g from gestionnaires_agence(new.agence_id) g union select new.commercial_id where new.commercial_id is not null loop
+    perform notifier_une_fois(u, 'Devis signé : ' || coalesce(nullif(cl, ''), new.numero),
+      concat_ws(' · ', new.numero, nullif(new.intitule, ''), case when coalesce(new.prix_vente_ht, 0) > 0 then to_char(new.prix_vente_ht, 'FM999G999G990') || ' € HT' end),
+      '/chantiers/' || new.id);
+  end loop;
+  return null;
+end $$;
+revoke execute on function public.tg_chantier_signe_notif() from public, anon, authenticated;
+drop trigger if exists chantier_signe_notif on chantiers;
+create trigger chantier_signe_notif after insert or update of etape on chantiers for each row execute function public.tg_chantier_signe_notif();

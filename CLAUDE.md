@@ -130,3 +130,11 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 - 15/12 17h : synchro complète LMS Fréjus validée par Xavier (919 projets, 0 dossier créé, 28 contacts manquants créés, aucun champ effacé
   d'après le journal, 0 identifiant prj_). Marge incrémentale ramenée à 1 s (10 min relisait sans fin des centaines de projets modifiés
   à la même minute). Cron `revelhome-synchro` (17 * * * *) réactivé sur LMS.
+
+## Report des nouveautés LMS (16/12/2026)
+
+- Repris de LMS (14–16/12) : métré validé modifiable + heures prévues qui suivent, fusion de dossiers sans commande en double,
+  cartes repliables du dossier, onglet Chantier réordonné, onglets sur plusieurs lignes, Demandes (montant du devis, colonne « Lu ? »,
+  « Pas encore de devis » / « À traiter »), accueil sans fausse alerte Revel'Home, détection des nouvelles versions, notification « Devis signé ».
+- Base : 919 = LMS 091 + 092 + 093 (aucune nouvelle table ; notifications limitées aux gestionnaires de la société du dossier). Appliquée le 16/12.
+- Fonction `revelhome` redéployée (montant indicatif des devis non signés = TTC API ÷ 1,10).
