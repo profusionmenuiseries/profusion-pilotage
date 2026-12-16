@@ -91,8 +91,9 @@ export async function importerProjets(admin: any, agence: string, liste: any[], 
           if (!signe0) {
             const st = norm(p.statut);
             const statut = /perdu/.test(st) ? "perdue" : /nouveau/.test(st) ? "nouvelle" : /client invit/.test(st) && !nums0.length ? "contactee" : nums0.length ? "devis_envoye" : "contactee";
+            // Contacts (devis non signés) : à défaut de PDF, le TTC de l'API ÷ 1,10 donne un ordre de grandeur HT pour la liste
             // deno-lint-ignore no-explicit-any
-            const montant = dv0.reduce((m: number, d: any) => Math.max(m, Number(d.ht_pdf) > 0 ? Number(d.ht_pdf) : d.ttc ? Number(d.ttc) / (1 + (Number(d.tva) || 10) / 100) : 0), 0);
+            const montant = dv0.reduce((m: number, d: any) => Math.max(m, Number(d.ht_pdf) > 0 ? Number(d.ht_pdf) : d.ttc ? Number(d.ttc) / (1 + (Number(d.tva) || 10) / 100) : Number(d.ttc_api) > 0 ? Number(d.ttc_api) / 1.1 : 0), 0);
             const commercial0 = (p.equipe || []).map((i: string) => initiales[i]).find(Boolean) || null;
             const ligneD: Record<string, unknown> = {
               nom: nom || brut || "Contact Revel'Home", prenom, telephone: tel, email, adresse, code_postal, ville,

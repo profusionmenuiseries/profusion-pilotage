@@ -53,7 +53,7 @@ export default function Demandes() {
                 <td><strong>{[d.prenom, d.nom].filter(Boolean).join(' ')}</strong><div className="discret">{d.telephone || d.email}</div></td>
                 <td>{d.ville || '—'}</td>
                 <td style={{ maxWidth: 280, whiteSpace: 'normal' }}>{(d.familles || []).map((f) => FAMILLES[f]).join(', ')}{d.projet && <div className="discret">{d.projet.slice(0, 90)}{d.projet.length > 90 ? '…' : ''}</div>}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{d.devis_numero || d.montant_ht ? <><strong>{d.montant_ht ? `${euros(d.montant_ht)} HT` : '—'}</strong>{d.devis_numero && <div className="discret">n° {d.devis_numero}</div>}</> : '—'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{d.devis_numero || d.montant_ht ? <><strong>{d.montant_ht ? `${euros(d.montant_ht)} HT` : 'Montant à venir'}</strong>{d.devis_numero && <div className="discret">n° {d.devis_numero}</div>}</> : <span className="discret">Pas encore de devis</span>}</td>
                 <td style={{ whiteSpace: 'nowrap' }}><LectureDevis d={d} /></td>
                 <td>{SOURCES[d.source]}{d.etape_externe && <div className="discret">{d.etape_externe}</div>}</td><td>{nomComplet(parId[d.commercial_id])}</td>
                 <td><Badge ton={STATUTS_DEMANDE[d.statut][1]}>{STATUTS_DEMANDE[d.statut][0]}</Badge></td>
@@ -71,8 +71,8 @@ export default function Demandes() {
 /** Le client a-t-il ouvert son devis ? (statut Revel'Home du projet) */
 function LectureDevis({ d }) {
   const e = (d.etape_externe || '').toLowerCase();
-  if (!d.devis_numero && !d.montant_ht) return <span className="discret">—</span>;
   if (/attention/.test(e)) return <Badge ton="orange">À traiter</Badge>;
+  if (!d.devis_numero && !d.montant_ht) return <span className="discret">Pas de devis</span>;
   if (/devis lu/.test(e)) return <Badge ton="vert">Lu</Badge>;
   if (/enregistr|invit|nouveau/.test(e)) return <Badge>Pas encore lu</Badge>;
   return <span className="discret">—</span>;
