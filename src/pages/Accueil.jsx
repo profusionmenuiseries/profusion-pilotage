@@ -1,5 +1,5 @@
 // Accueil « Aujourd'hui » : où en sont les dossiers, ce qu'il faut faire maintenant, et (admins) les chiffres clés
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Phone, MessageSquare, CalendarDays, AlertTriangle, Eye, Inbox, Euro, ChevronRight, Wrench, Wallet, TrendingUp, FileSignature, Hourglass, CalendarPlus, FolderPlus, Check, Navigation } from 'lucide-react';
 import { useActions } from '../components/Actions.jsx';
@@ -21,6 +21,13 @@ const nomDe = (c) => [c?.prenom, c?.nom].filter(Boolean).join(' ');
 export default function Accueil() {
   const actions = useActions();
   const { profil, voitChiffres, estGestion, parAgence, agenceActive } = useAuth();
+  // Connexion directe à Revel'Home (clé API) : synchro automatique toutes les heures, plus de favori à cliquer
+  const [connexionRh, setConnexionRh] = useState(undefined);
+  useEffect(() => {
+    if (!estGestion) return;
+    supabase.rpc('etat_connexions', { p_agence: agenceActive || profil?.agence_id || null })
+      .then(({ data: l }) => setConnexionRh((l || []).find((x) => x.service === 'revelhome') || null), () => setConnexionRh(null));
+  }, [estGestion, agenceActive, profil?.agence_id]);
   const debut = new Date(); debut.setHours(0, 0, 0, 0);
   const annee = new Date().getFullYear();
   const { data, erreur, chargement, recharger } = useDonnees(async () => {
@@ -136,11 +143,16 @@ export default function Accueil() {
       </header>
 
       {estGestion && (() => {
-        const dates = parAgence(data.ch).map((c) => c.revelhome?.synchro).filter(Boolean).sort();
+        if (connexionRh === undefined) return null;
+        const auto = connexionRh?.statut === 'ok';
+        const dates = parAgence(data.ch).map((c) => c.revelhome?.synchro).filter(Boolean);
+        if (connexionRh?.derniere_synchro) dates.push(connexionRh.derniere_synchro);
+        dates.sort();
         const der = dates[dates.length - 1];
         if (!der) return null;
         const h = Math.floor((Date.now() - new Date(der).getTime()) / 3600000);
-        if (h < 12) return null;
+        // Synchro automatique : on ne prévient que si elle est en panne depuis plus de 3 h
+        if (h < (auto ? 3 : 12)) return null;
         return (
           <div className="carte" style={{ borderLeft: '4px solid var(--orange)', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 16 }}>
             <div style={{ flex: '1 1 260px' }}>
