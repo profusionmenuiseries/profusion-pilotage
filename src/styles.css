@@ -2389,3 +2389,5 @@ img, svg, video, canvas, iframe { max-width: 100%; }
 .carte.pliable.replie > .carte-tete { margin-bottom: 0; }
 .carte.pliable.replie { padding-bottom: 14px; }
 .chrono-plus { width: 100%; margin-top: 10px; }
+/* Sur ordinateur, les onglets passent à la ligne au lieu de se cacher hors de l'écran */
+@media (min-width: 901px) { .onglets { flex-wrap: wrap; overflow-x: visible; border-radius: 20px; } }
