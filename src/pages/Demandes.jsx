@@ -46,14 +46,15 @@ export default function Demandes() {
       {chargement && !data ? <Chargement /> : groupes[vue].length === 0 ? <div className="carte"><Vide icone={Inbox} titre="Aucune demande ici" texte="Partagez le lien du formulaire sur votre site internet : chaque demande arrive ici et prévient l’équipe commerciale." /></div> : (
         <div className="table-zone">
           <table>
-            <thead><tr><th>Reçue le</th><th>Contact</th><th>Ville</th><th>Projet</th><th>Devis</th><th>Source</th><th>Commercial</th><th>Statut</th></tr></thead>
+            <thead><tr><th>Reçue le</th><th>Contact</th><th>Ville</th><th>Projet</th><th>Devis</th><th>Lu ?</th><th>Source</th><th>Commercial</th><th>Statut</th></tr></thead>
             <tbody>{groupes[vue].map((d) => (
               <tr key={d.id} className="cliquable" onClick={() => setFiche(d)}>
                 <td>{dateHeureFr(d.created_at)}</td>
                 <td><strong>{[d.prenom, d.nom].filter(Boolean).join(' ')}</strong><div className="discret">{d.telephone || d.email}</div></td>
                 <td>{d.ville || '—'}</td>
                 <td style={{ maxWidth: 280, whiteSpace: 'normal' }}>{(d.familles || []).map((f) => FAMILLES[f]).join(', ')}{d.projet && <div className="discret">{d.projet.slice(0, 90)}{d.projet.length > 90 ? '…' : ''}</div>}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{d.devis_numero ? <><span>{d.devis_numero}</span><div className="discret">{euros(d.montant_ht)}</div></> : '—'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{d.devis_numero || d.montant_ht ? <><strong>{d.montant_ht ? `${euros(d.montant_ht)} HT` : '—'}</strong>{d.devis_numero && <div className="discret">n° {d.devis_numero}</div>}</> : '—'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}><LectureDevis d={d} /></td>
                 <td>{SOURCES[d.source]}{d.etape_externe && <div className="discret">{d.etape_externe}</div>}</td><td>{nomComplet(parId[d.commercial_id])}</td>
                 <td><Badge ton={STATUTS_DEMANDE[d.statut][1]}>{STATUTS_DEMANDE[d.statut][0]}</Badge></td>
               </tr>
@@ -65,6 +66,16 @@ export default function Demandes() {
       {creation && <Modal titre="Nouvelle demande" onClose={() => setCreation(false)}><SaisieDemande onFini={() => { setCreation(false); recharger(); }} /></Modal>}
     </div>
   );
+}
+
+/** Le client a-t-il ouvert son devis ? (statut Revel'Home du projet) */
+function LectureDevis({ d }) {
+  const e = (d.etape_externe || '').toLowerCase();
+  if (!d.devis_numero && !d.montant_ht) return <span className="discret">—</span>;
+  if (/attention/.test(e)) return <Badge ton="orange">À traiter</Badge>;
+  if (/devis lu/.test(e)) return <Badge ton="vert">Lu</Badge>;
+  if (/enregistr|invit|nouveau/.test(e)) return <Badge>Pas encore lu</Badge>;
+  return <span className="discret">—</span>;
 }
 
 function SaisieDemande({ onFini }) {
