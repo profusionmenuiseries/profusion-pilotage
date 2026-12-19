@@ -138,3 +138,7 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
   « Pas encore de devis » / « À traiter »), accueil sans fausse alerte Revel'Home, détection des nouvelles versions, notification « Devis signé ».
 - Base : 919 = LMS 091 + 092 + 093 (aucune nouvelle table ; notifications limitées aux gestionnaires de la société du dossier). Appliquée le 16/12.
 - Fonction `revelhome` redéployée (montant indicatif des devis non signés = TTC API ÷ 1,10).
+
+## Design et textes : skill « appli-sans-look-ia »
+
+Pour tout travail sur l'interface, les textes ou le code, appliquer `.claude/skills/appli-sans-look-ia/SKILL.md` (pas de look « généré par IA »). La directive sécurité / RGPD reste prioritaire.
