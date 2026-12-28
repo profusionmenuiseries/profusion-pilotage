@@ -155,6 +155,9 @@ export default function Layout({ children }) {
       <div className="principal">
         <header className="barre-haut">
           <button className="icone-btn burger" onClick={() => setTiroir(true)} aria-label="Ouvrir le menu"><Menu /></button>
+          {auth.identite?.logo_url && (
+            <img src={auth.identite.logo_url} alt={nomEntreprise(auth.identite)} className="haut-logo" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+          )}
           <div className="haut-marque">
             <strong>{MARQUE.appli}</strong>
             {auth.multiAgences ? (
