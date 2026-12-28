@@ -117,6 +117,14 @@ function OuvrirAcces({ onFermer, onOuvert }) {
   const [f, setF] = useState({ societe: '', siret: '', adresse: '', telephone: '', prenom: '', nom: '', email: '', formule: 'decouverte' });
   const [envoi, setEnvoi] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const choisirLogo = (e) => {
+    const fichier = e.target.files?.[0];
+    if (!fichier) return setF((x) => ({ ...x, logo: undefined }));
+    if (fichier.size > 2_000_000) { e.target.value = ''; return toast('Logo trop lourd : 2 Mo au plus.', 'erreur'); }
+    const lecteur = new FileReader();
+    lecteur.onload = () => setF((x) => ({ ...x, logo: String(lecteur.result) }));
+    lecteur.readAsDataURL(fichier);
+  };
   const valider = async (e) => {
     e.preventDefault(); setEnvoi(true);
     try { onOuvert(await console_('ouvrir', f)); } catch (err) { toast(err.message, 'erreur'); }
@@ -135,6 +143,9 @@ function OuvrirAcces({ onFermer, onOuvert }) {
         <Champ label="Nom du dirigeant"><input id="co-nom" value={f.nom} onChange={set('nom')} /></Champ>
         <Champ label="E-mail du dirigeant *" aide="Ce sera son identifiant de connexion."><input id="co-email" type="email" value={f.email} onChange={set('email')} required /></Champ>
         <Champ label="Téléphone"><input id="co-tel" value={f.telephone} onChange={set('telephone')} /></Champ>
+        <Champ label="Logo de l’entreprise" large aide="PNG, JPEG ou WebP, 2 Mo au plus. Il apparaît dans son appli, ses documents et l’espace client dès la première connexion.">
+          <input id="co-logo" type="file" accept="image/png,image/jpeg,image/webp" onChange={choisirLogo} />
+        </Champ>
         <div className="actions-bas"><Bouton variante="secondaire" type="button" onClick={onFermer}>Annuler</Bouton><Bouton type="submit" disabled={envoi}>{envoi ? 'Ouverture…' : 'Ouvrir l’accès'}</Bouton></div>
       </form>
     </Modal>
@@ -145,6 +156,7 @@ function AccesCree({ r, onFermer }) {
   return (
     <Modal titre="Accès ouvert" onClose={onFermer}>
       <p>Le compte dirigeant est créé. Une invitation aux couleurs ProFusion vient d’être envoyée à <strong>{r.identifiant}</strong> : il clique sur le lien, choisit lui-même son mot de passe et arrive dans l’appli.</p>
+      {r.logo ? <p>Le logo de l’entreprise est déjà en place dans son appli.</p> : <p className="discret">Pas de logo importé : l’adhérent pourra l’ajouter dans Paramètres › Ma société.</p>}
       <p className="discret">Aucun mot de passe n’est affiché ni transmis par ProFusion. Lien valable 24 h ; s’il expire, l’adhérent utilise « Mot de passe oublié ? » sur {r.site}.</p>
       <div className="actions-bas"><Bouton onClick={onFermer}>Terminé</Bouton></div>
     </Modal>

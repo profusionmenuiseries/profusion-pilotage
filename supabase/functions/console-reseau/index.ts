@@ -13,6 +13,46 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 const t = (v: unknown, n = 200) => (typeof v === "string" ? v.trim().slice(0, n) : "") || null;
 const FORMULES = ["decouverte", "essor", "premium"];
 
+// Logo de l'adhérent à l'ouverture : image fournie par la Console (data:image/…;base64) ou chemin du logo dans ProFusion Connect
+// (/logos/… sur espace.profusionmenuiseries.fr, seul site lu : pas d'adresse libre, donc pas de requête vers un autre serveur).
+// PNG, JPEG ou WebP vérifiés sur leurs premiers octets (jamais de SVG), 2 Mo au plus. Un échec n'empêche pas l'ouverture.
+const SITE_CONNECT = "https://espace.profusionmenuiseries.fr";
+const TYPES_LOGO: Record<string, string> = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" };
+function typeImage(o: Uint8Array): string | null {
+  if (o[0] === 0x89 && o[1] === 0x50 && o[2] === 0x4e && o[3] === 0x47) return "png";
+  if (o[0] === 0xff && o[1] === 0xd8 && o[2] === 0xff) return "jpg";
+  if (String.fromCharCode(...o.slice(0, 4)) === "RIFF" && String.fromCharCode(...o.slice(8, 12)) === "WEBP") return "webp";
+  return null;
+}
+// deno-lint-ignore no-explicit-any
+async function poserLogo(admin: any, agence: string, source: unknown): Promise<boolean> {
+  try {
+    if (typeof source !== "string" || !source) return false;
+    let octets: Uint8Array | null = null;
+    const m = source.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (m) {
+      if (m[2].length > 2_800_000) return false;
+      octets = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+    } else {
+      const chemin = source.startsWith(SITE_CONNECT + "/") ? source.slice(SITE_CONNECT.length) : source;
+      if (!/^\/[\w\-/]+\.(png|jpe?g|webp)$/i.test(chemin) || chemin.includes("..")) return false;
+      const r = await fetch(SITE_CONNECT + chemin, { redirect: "error" });
+      if (!r.ok) return false;
+      octets = new Uint8Array(await r.arrayBuffer());
+    }
+    if (!octets || octets.length > 2_000_000) return false;
+    const ext = typeImage(octets);
+    if (!ext) return false;
+    const fichier = `${agence}/logo-${Date.now()}.${ext}`;
+    const { error } = await admin.storage.from("logos").upload(fichier, octets, { contentType: TYPES_LOGO[ext], upsert: true });
+    if (error) return false;
+    const url = admin.storage.from("logos").getPublicUrl(fichier).data.publicUrl;
+    const { data: p } = await admin.from("parametres_agence").select("reglages").eq("agence_id", agence).maybeSingle();
+    const { error: e2 } = await admin.from("parametres_agence").update({ reglages: { ...(p?.reglages || {}), logo_url: url } }).eq("agence_id", agence);
+    return !e2;
+  } catch { return false; }
+}
+
 function motDePasse() {
   const a = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
   const o = crypto.getRandomValues(new Uint8Array(12));
@@ -104,7 +144,8 @@ Deno.serve(async (req) => {
         societe_id: soc.id, statut: "actif", formule, reference_connect: t(body.reference_connect, 80), contact_email: email, ouvert_par: operateur,
       });
       if (e4 || e5) { await annuler(); return json({ error: (e4 || e5)!.message }, 400); }
-      return json({ ok: true, societe_id: soc.id, agence_id: ag.id, identifiant: email, invitation_envoyee: true, site: SITE });
+      const logo = await poserLogo(admin, ag.id, body.logo);
+      return json({ ok: true, societe_id: soc.id, agence_id: ag.id, identifiant: email, invitation_envoyee: true, site: SITE, logo });
     }
 
     if (body.action === "suspendre" || body.action === "reactiver") {

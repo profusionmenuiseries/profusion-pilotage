@@ -142,3 +142,11 @@ base Supabase dédiée (`funlmyruqluliggxiksh`, UE), déploiement dédié, donn�
 ## Design et textes : skill « appli-sans-look-ia »
 
 Pour tout travail sur l'interface, les textes ou le code, appliquer `.claude/skills/appli-sans-look-ia/SKILL.md` (pas de look « généré par IA »). La directive sécurité / RGPD reste prioritaire.
+
+## Logo de l'adhérent à l'ouverture (28/12/2026)
+
+- `console-reseau` « ouvrir » accepte `logo` : image envoyée par la Console (data:image/png|jpeg|webp;base64) ou chemin du logo
+  ProFusion Connect (/logos/… lu uniquement sur espace.profusionmenuiseries.fr). Type vérifié sur les premiers octets, 2 Mo max,
+  jamais de SVG ; rangé dans le bucket `logos/<agence>/` puis `parametres_agence.reglages.logo_url`. Un échec n'empêche pas l'ouverture.
+- Console : champ « Logo de l'entreprise » dans « Ouvrir un accès » ; l'écran de fin indique si le logo est en place.
+- 28/12 : accès ouvert pour L'AGENCE STORISTE (premium, dirigeant Xavier via contact@lagencestoriste.fr, `reference_connect` = id Connect), logo Connect importé.
