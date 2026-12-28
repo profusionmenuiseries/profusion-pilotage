@@ -102,8 +102,17 @@ Deno.serve(async (req) => {
       const parSoc: Record<string, any> = {};
       // deno-lint-ignore no-explicit-any
       (cnx || []).forEach((c: any) => { (parSoc[c.societe_id] ||= {})[c.service] = { statut: c.statut, maj_le: c.maj_le }; });
+      // E-mails et SMS envoyés par le réseau ce mois-ci, par société (volumes seulement)
+      const mois = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }).slice(0, 7) + "-01";
+      const [{ data: env }, { data: ags }] = await Promise.all([
+        admin.from("envois_reseau").select("agence_id, emails, sms").eq("mois", mois),
+        admin.from("agences").select("id, societe_id"),
+      ]);
+      const socDe: Record<string, string> = Object.fromEntries((ags || []).map((x) => [x.id, x.societe_id]));
+      const envois: Record<string, { emails: number; sms: number }> = {};
+      for (const e of env || []) { const so = socDe[e.agence_id]; if (!so) continue; const v = (envois[so] ||= { emails: 0, sms: 0 }); v.emails += e.emails; v.sms += e.sms; }
       // deno-lint-ignore no-explicit-any
-      return json({ adherents: (data || []).map((a: any) => ({ ...a, connexions: parSoc[a.societe_id] || {} })) });
+      return json({ adherents: (data || []).map((a: any) => ({ ...a, connexions: parSoc[a.societe_id] || {}, envois_mois: envois[a.societe_id] || { emails: 0, sms: 0 } })) });
     }
 
     if (body.action === "ouvrir") {
@@ -181,7 +190,32 @@ Deno.serve(async (req) => {
     }
 
     // ===== Espace admin : réservé aux opérateurs connectés (jamais via la clé ProFusion Connect) =====
-    if (["voir_comme", "equipe", "equipe_ajouter"].includes(body.action) && !operateur) return json({ error: "Réservé à l'équipe ProFusion." }, 403);
+    if (["voir_comme", "equipe", "equipe_ajouter", "envoi_reseau", "envoi_reseau_regler"].includes(body.action) && !operateur) return json({ error: "Réservé à l'équipe ProFusion." }, 403);
+
+    // Compte d'envoi du réseau (e-mails et SMS de tous les adhérents) : état sans la clé, et réglage
+    if (body.action === "envoi_reseau") {
+      const { data } = await admin.rpc("etat_envoi_reseau");
+      return json({ cle: !!data?.cle, expediteur: data?.expediteur || null });
+    }
+    if (body.action === "envoi_reseau_regler") {
+      const cleBrevo = t(body.cle, 200);
+      const expediteur = t(body.expediteur, 160)?.toLowerCase();
+      if (cleBrevo && !/^xkeysib-[A-Za-z0-9-]{20,}$/.test(cleBrevo)) return json({ error: "Ce n'est pas une clé API Brevo (elle commence par xkeysib-)." }, 400);
+      if (expediteur && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(expediteur)) return json({ error: "Adresse d'expédition invalide." }, 400);
+      if (!cleBrevo && !expediteur) return json({ error: "Rien à enregistrer." }, 400);
+      if (cleBrevo) {
+        const essai = await fetch("https://api.brevo.com/v3/account", { headers: { "api-key": cleBrevo, accept: "application/json" } });
+        if (!essai.ok) return json({ error: "Brevo refuse cette clé." }, 400);
+        const { error } = await admin.rpc("enregistrer_secret_reseau", { p_nom: "brevo_api_key", p_valeur: cleBrevo });
+        if (error) return json({ error: error.message }, 400);
+      }
+      if (expediteur) {
+        const { error } = await admin.rpc("enregistrer_secret_reseau", { p_nom: "expediteur_reseau", p_valeur: expediteur });
+        if (error) return json({ error: error.message }, 400);
+      }
+      const { data } = await admin.rpc("etat_envoi_reseau");
+      return json({ ok: true, cle: !!data?.cle, expediteur: data?.expediteur || null });
+    }
 
     // Démo par rôle : ouvre l'appli avec le compte de démo du rôle choisi (société de démonstration, données fictives)
     if (body.action === "voir_comme") {

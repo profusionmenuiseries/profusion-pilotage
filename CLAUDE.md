@@ -150,3 +150,16 @@ Pour tout travail sur l'interface, les textes ou le code, appliquer `.claude/ski
   jamais de SVG ; rangé dans le bucket `logos/<agence>/` puis `parametres_agence.reglages.logo_url`. Un échec n'empêche pas l'ouverture.
 - Console : champ « Logo de l'entreprise » dans « Ouvrir un accès » ; l'écran de fin indique si le logo est en place.
 - 28/12 : accès ouvert pour L'AGENCE STORISTE (premium, dirigeant Xavier via contact@lagencestoriste.fr, `reference_connect` = id Connect), logo Connect importé.
+
+## Envois e-mails/SMS par le réseau (920, 28/12/2026)
+
+- Les adhérents n'ont AUCUN abonnement Brevo à prendre : ils renseignent seulement l'adresse qui reçoit les réponses de leurs clients (Paramètres).
+- Envoi par le compte Brevo unique de ProFusion : expéditeur = `expediteur_reseau` (coffre, domaine authentifié chez Brevo), nom affiché = raison sociale
+  de l'adhérent, `replyTo` = adresse de l'adhérent. Clé `brevo_api_key` dans le coffre. Les deux sont saisies par Xavier dans Console › « E-mails et SMS
+  des adhérents » (`envoi_reseau_regler`, clé vérifiée auprès de Brevo, jamais relisible).
+- Un adhérent peut encore brancher sa propre clé Brevo (facultatif) : il envoie alors depuis sa propre adresse.
+- `marque.ts` : `envoiPour()` (choix de l'envoi) + `compterEnvoi()` (consommation dans `envois_reseau`, par agence et par mois, jamais bloquant).
+  Utilisé par messages-sortants, relances, gestion-utilisateurs, rapport-hebdo. LMS inchangé (`envoiPour` renvoie l'envoi direct).
+- 920 : `envois_reseau` (RLS, aucun accès direct, politique restrictive), `compter_envoi`, `enregistrer_secret_reseau` (liste blanche), `etat_envoi_reseau` —
+  réservés au serveur. Test d'étanchéité du 28/12 (transaction annulée) : utilisateur connecté refusé partout ; comptage OK.
+- Console : colonne « Envois du mois » (e-mails / SMS par société). Quotas : comptage seulement, aucune limite appliquée (décision commerciale à prendre).

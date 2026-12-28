@@ -119,7 +119,9 @@ function MaSociete() {
       <Champ label="Acompte demandé à la signature (%)"><input id="ms-acompte" inputMode="decimal" value={f.acompte_pct ?? ''} onChange={set('acompte_pct')} /></Champ>
       <label className="champ champ-case"><input type="checkbox" id="ms-att" checked={!!f.attestation_tva_actif} onChange={(e) => setF({ ...f, attestation_tva_actif: e.target.checked })} /> <span>Attestation de TVA réduite signée avec le devis</span></label>
       <div className="separateur champ-large">Communication avec les clients</div>
-      {champ('email_expediteur', 'Adresse d’envoi des e-mails aux clients', null, true)}
+      {estProfusion
+        ? champ('email_expediteur', 'Adresse qui reçoit les réponses de vos clients', 'Vos e-mails partent au nom de votre entreprise ; quand un client répond, sa réponse arrive ici. Laissée vide : l’e-mail de contact.', true)
+        : champ('email_expediteur', 'Adresse d’envoi des e-mails aux clients', null, true)}
       <Champ label="Message de relance des devis (facultatif)" large><textarea id="ms-msg" rows={3} value={f.message_relance_devis || ''} onChange={set('message_relance_devis')} /></Champ>
       <Champ label="Conditions générales de vente" large aide="Acceptées par le client lors de la signature en ligne."><textarea id="ms-cgv" rows={5} value={f.cgv || ''} onChange={set('cgv')} /></Champ>
       <div className="actions-bas"><Bouton type="submit">Enregistrer</Bouton></div>
@@ -595,7 +597,7 @@ function ParamRapports() {
       <label className="champ champ-large" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><input type="checkbox" id="rp-actif" checked={data.rapport_hebdo_actif} onChange={(e) => enregistrer(e.target.checked)} /> Rapport hebdomadaire automatique chaque lundi à 7 h</label>
       <Champ label="Destinataires de l’e-mail" large aide="Séparez les adresses par des virgules. Vide : direction et responsables."><input id="rp-dest" value={dest} onChange={(e) => setDest(e.target.value)} placeholder="direction@…, comptable@…" /></Champ>
       <div className="actions-bas"><Bouton onClick={() => enregistrer()}>Enregistrer</Bouton></div>
-      <div className="bandeau bandeau-info champ-large">Le rapport arrive déjà chaque lundi en notification dans l’application (et sur téléphone si les notifications sont activées). Pour l’envoi par e-mail (rapport, devis, relances, messages clients), il faut un service d’envoi : créez un compte gratuit sur brevo.com, validez votre adresse d’expédition, puis transmettez la clé API à Claude pour l’activer.</div>
+      <div className="bandeau bandeau-info champ-large">Le rapport arrive déjà chaque lundi en notification dans l’application (et sur téléphone si les notifications sont activées). Pour l’envoi par e-mail (rapport, devis, relances, messages clients), voir l’onglet « E-mails et SMS ».</div>
     </div>
   );
 }
@@ -788,7 +790,7 @@ function RdvEnLigne() {
 
 
 /** Synchro Revel'Home : un favori à glisser dans la barre du navigateur, à cliquer depuis Revel'Home */
-/** E-mails et SMS sortants via Brevo : clé du service, expéditeur, essais */
+/** E-mails et SMS sortants via Brevo : service du réseau ProFusion (ou compte propre facultatif), expéditeur, essais */
 function EnvoisEmailSms() {
   const toast = useToast();
   const cible = useCible();
@@ -820,6 +822,23 @@ function EnvoisEmailSms() {
   const majSms = async (valeurs) => { try { await majReglages(cible, valeurs); toast('Enregistré'); recharger(); charger(); } catch (err) { toast(err.message, 'erreur'); } };
   return (
     <div className="pile">
+      {estProfusion && etat?.reseau ? (
+      <div className={`carte envois-etat ${etat?.configure ? 'ok' : ''}`}>
+        <div className="carte-tete"><h2>Envois assurés par ProFusion</h2><Badge ton={etat.configure ? 'vert' : 'orange'}>{etat.configure ? 'Actif' : 'Bientôt actif'}</Badge></div>
+        <p style={{ marginTop: 0 }}>Rien à souscrire : vos e-mails (devis, relances, messages de l’espace client, identifiants) et vos SMS (rappels de rendez-vous, messages aux clients) partent par le service d’envoi du réseau ProFusion, <strong>au nom de {etat.marque}</strong>. Quand un client répond, sa réponse arrive dans votre boîte.</p>
+        <dl className="infos">
+          <dt>Les réponses arrivent sur</dt><dd>{etat.reponses || <span style={{ color: "var(--orange, #b45309)" }}>à renseigner dans « Ma société »</span>}</dd>
+        </dl>
+        {!etat.configure && <p className="discret">Le service sera ouvert par ProFusion très prochainement : vous n’avez rien à faire.</p>}
+        <details style={{ marginTop: 12 }}>
+          <summary className="discret">Utiliser plutôt votre propre compte Brevo (facultatif)</summary>
+          <form className="envois-cle" onSubmit={enregistrerCle} style={{ marginTop: 10 }}>
+            <Champ label="Clé API Brevo de votre entreprise" aide="Vos e-mails partiront alors directement de votre adresse, validée dans votre compte Brevo. La clé n’est plus jamais affichée."><input id="brevo-cle" type="password" autoComplete="off" value={cle} onChange={(e) => setCle(e.target.value)} placeholder="xkeysib-…" /></Champ>
+            <Bouton type="submit" variante="secondaire" chargement={envoi} disabled={!cle.trim()}>Enregistrer la clé</Bouton>
+          </form>
+        </details>
+      </div>
+      ) : (
       <div className={`carte envois-etat ${etat?.configure ? 'ok' : ''}`}>
         <div className="carte-tete"><h2>Service d’envoi</h2>{etat && <Badge ton={etat.configure ? 'vert' : 'orange'}>{etat.configure ? 'Branché' : 'Pas encore branché'}</Badge>}</div>
         <p style={{ marginTop: 0 }}>Les e-mails (devis, relances, messages de l’espace client, rapport hebdo, identifiants) et les SMS (rappel de rendez-vous la veille, messages aux clients) partent par <strong>Brevo</strong>, un service français. {estProfusion ? 'Chaque société branche son propre compte Brevo : vos e-mails partent de votre adresse, et les réponses de vos clients arrivent dans votre boîte.' : 'Une seule clé suffit pour les deux, pour toutes les sociétés du réseau.'}</p>
@@ -836,10 +855,13 @@ function EnvoisEmailSms() {
           <Bouton type="submit" chargement={envoi} disabled={!cle.trim()}>Enregistrer la clé</Bouton>
         </form>
       </div>
+      )}
       <div className="carte">
         <div className="carte-tete"><h2>Expéditeurs de cette société</h2></div>
         <dl className="infos">
-          <dt>E-mails envoyés depuis</dt><dd>{etat?.expediteur || '—'} <span className="discret">(modifiable dans « Ma société »)</span></dd>
+          {estProfusion && etat?.reseau
+            ? <><dt>Nom affiché sur les e-mails</dt><dd>{etat?.marque || '—'} <span className="discret">(raison sociale, dans « Ma société »)</span></dd></>
+            : <><dt>E-mails envoyés depuis</dt><dd>{etat?.expediteur || '—'} <span className="discret">(modifiable dans « Ma société »)</span></dd></>}
           <dt>Nom affiché sur les SMS</dt><dd>{etat?.smsNom || '—'}</dd>
         </dl>
         <form className="formulaire" style={{ marginTop: 12 }} onSubmit={(e) => { e.preventDefault(); majSms({ sms_expediteur: smsNom.trim() || null }); }}>

@@ -11,7 +11,7 @@
 //   suivi_hebdo (serveur, lundi)      : e-mail du lundi matin à chaque client en cours sur l'avancement de son dossier
 //   apercu_hebdo(direction)           : exemple du suivi hebdo envoyé à soi-même
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
-import { SITE, APPLI, EXPEDITEUR_DEFAUT, nomEntreprise, cleBrevo, PROFUSION, mfaManquant, MSG_MFA } from "./marque.ts";
+import { SITE, APPLI, EXPEDITEUR_DEFAUT, nomEntreprise, PROFUSION, mfaManquant, MSG_MFA, envoiPour, compterEnvoi } from "./marque.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, apikey, authorization, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
@@ -28,16 +28,17 @@ function numeroInternational(t: string): string | null {
 }
 
 async function reglages(admin: SupabaseClient, agence?: string | null) {
-  const [cle, p, pa] = await Promise.all([
-    cleBrevo(admin, agence),
+  const [p, pa] = await Promise.all([
     admin.from("parametres").select("email_expediteur").eq("id", 1).single().then((r) => r.data),
     agence ? admin.from("parametres_agence").select("raison_sociale, email_expediteur, email, reglages").eq("agence_id", agence).maybeSingle().then((r) => r.data) : Promise.resolve(null),
   ]);
   const marque = nomEntreprise(pa?.raison_sociale);
-  const email = PROFUSION ? (pa?.email_expediteur || pa?.email || "") : (pa?.email_expediteur || p?.email_expediteur || EXPEDITEUR_DEFAUT);
+  const adresse = PROFUSION ? (pa?.email_expediteur || pa?.email || "") : (pa?.email_expediteur || p?.email_expediteur || EXPEDITEUR_DEFAUT);
+  // ProFusion : envoi par le réseau au nom de la société, réponses des clients vers l'adresse de la société
+  const { cle, de: email, repondreA, reseau } = await envoiPour(admin, agence, adresse);
   // Nom d'expéditeur SMS : 11 caractères maximum, lettres et chiffres
   const smsNom = String(pa?.reglages?.sms_expediteur || marque).normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 11) || "LMS";
-  return { cle, marque, email, smsNom, rappels: pa?.reglages?.sms_rappels !== false, savAccuse: pa?.reglages?.sav_accuse !== false, suiviHebdo: pa?.reglages?.suivi_hebdo !== false };
+  return { admin, cle, marque, email, repondreA, reseau, adresse, agence: agence || null, smsNom, rappels: pa?.reglages?.sms_rappels !== false, savAccuse: pa?.reglages?.sav_accuse !== false, suiviHebdo: pa?.reglages?.suivi_hebdo !== false };
 }
 
 function gabarit(marque: string, titre: string, corps: string, bouton?: string, lien?: string) {
@@ -48,26 +49,28 @@ function gabarit(marque: string, titre: string, corps: string, bouton?: string, 
 }
 
 async function envoyerEmail(r: Awaited<ReturnType<typeof reglages>>, a: string, sujet: string, html: string) {
-  if (!r.cle) return { ok: false, raison: "Service d'envoi non configuré (clé Brevo absente)" };
-  if (!r.email) return { ok: false, raison: "Adresse d'envoi non renseignée (Paramètres → Ma société)" };
+  if (!r.cle) return { ok: false, raison: r.reseau ? "Service d'envoi du réseau pas encore activé par ProFusion" : "Service d'envoi non configuré (clé Brevo absente)" };
+  if (!r.email) return { ok: false, raison: r.reseau ? "Service d'envoi du réseau pas encore activé par ProFusion" : "Adresse d'envoi non renseignée (Paramètres → Ma société)" };
+  if (r.reseau && !r.repondreA) return { ok: false, raison: "Renseignez l'adresse où vous recevez les réponses de vos clients (Paramètres → E-mails et SMS)" };
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST", headers: { "api-key": r.cle, "Content-Type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ sender: { name: r.marque, email: r.email }, to: [{ email: a }], subject: sujet, htmlContent: html }),
+    body: JSON.stringify({ sender: { name: r.marque, email: r.email }, ...(r.repondreA ? { replyTo: { email: r.repondreA, name: r.marque } } : {}), to: [{ email: a }], subject: sujet, htmlContent: html }),
   });
+  if (res.ok && r.reseau) await compterEnvoi(r.admin, r.agence, "email");
   return res.ok ? { ok: true } : { ok: false, raison: `Brevo e-mail ${res.status} : ${(await res.text()).slice(0, 200)}` };
 }
 
 async function envoyerSms(r: Awaited<ReturnType<typeof reglages>>, a: string, texte: string) {
-  if (!r.cle) return { ok: false, raison: "Service d'envoi non configuré (clé Brevo absente)" };
+  if (!r.cle) return { ok: false, raison: r.reseau ? "Service d'envoi du réseau pas encore activé par ProFusion" : "Service d'envoi non configuré (clé Brevo absente)" };
   const num = numeroInternational(a);
   if (!num) return { ok: false, raison: "Numéro de téléphone invalide" };
   const res = await fetch("https://api.brevo.com/v3/transactionalSMS/sms", {
     method: "POST", headers: { "api-key": r.cle, "Content-Type": "application/json", accept: "application/json" },
     body: JSON.stringify({ sender: r.smsNom, recipient: num, content: texte.slice(0, 600), type: "transactional", unicodeEnabled: true }),
   });
-  if (res.ok) return { ok: true };
+  if (res.ok) { if (r.reseau) await compterEnvoi(r.admin, r.agence, "sms"); return { ok: true }; }
   const t = await res.text();
-  return { ok: false, raison: res.status === 402 || /credit/i.test(t) ? "Crédits SMS épuisés : rechargez votre compte Brevo" : `Brevo SMS ${res.status} : ${t.slice(0, 200)}` };
+  return { ok: false, raison: res.status === 402 || /credit/i.test(t) ? (r.reseau ? "Crédits SMS du réseau épuisés : prévenez ProFusion" : "Crédits SMS épuisés : rechargez votre compte Brevo") : `Brevo SMS ${res.status} : ${t.slice(0, 200)}` };
 }
 
 const ETAPES = [["devis_signe", "Commande validée"], ["metrage", "Métré technique"], ["commande", "Commande fabricant"], ["livraison", "Fabrication confirmée"], ["planification", "Pose programmée"], ["pose_en_cours", "Pose en cours"], ["pose", "Pose terminée"]];
@@ -208,7 +211,7 @@ Deno.serve(async (req) => {
 
     if (body.action === "etat") {
       const r = await reglages(admin, agence);
-      return json({ configure: !!r.cle, expediteur: r.email, smsNom: r.smsNom, marque: r.marque });
+      return json({ configure: !!r.cle && !!r.email, expediteur: r.email, reseau: r.reseau, reponses: r.adresse || null, smsNom: r.smsNom, marque: r.marque });
     }
     if (body.action === "test_email") {
       if (!direction) return json({ error: "Réservé à la direction." }, 403);

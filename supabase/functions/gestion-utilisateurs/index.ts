@@ -1,4 +1,4 @@
-import { mfaManquant, MSG_MFA, cleBrevo, APPLI, SITE, nomEntreprise, PROFUSION, EXPEDITEUR_DEFAUT } from "./marque.ts";
+import { mfaManquant, MSG_MFA, APPLI, SITE, nomEntreprise, PROFUSION, EXPEDITEUR_DEFAUT, envoiPour, compterEnvoi } from "./marque.ts";
 // LMS PILOTAGE — Gestion des comptes (réservée à la direction)
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -140,15 +140,14 @@ Deno.serve(async (req) => {
       const url = lien.properties.action_link;
       // Numéro saisi par la direction (ex. téléphone perso du gérant) : le SMS contient alors directement le lien
       const numSaisi = body.telephone ? String(body.telephone) : "";
-      const [cle, p, pa] = await Promise.all([
-        cleBrevo(admin, pr?.agence_id || null),
+      const [p, pa] = await Promise.all([
         admin.from("parametres").select("email_expediteur").eq("id", 1).single().then((r) => r.data),
         pr?.agence_id ? admin.from("parametres_agence").select("raison_sociale, email_expediteur, email, reglages").eq("agence_id", pr.agence_id).maybeSingle().then((r) => r.data) : Promise.resolve(null),
       ]);
-      if (!cle) return json({ error: "Service d'envoi non configuré (clé Brevo absente)." }, 400);
       const marque = nomEntreprise(pa?.raison_sociale);
-      const exp = PROFUSION ? (pa?.email_expediteur || pa?.email || "") : (pa?.email_expediteur || p?.email_expediteur || EXPEDITEUR_DEFAUT);
-      if (!exp) return json({ error: "Adresse d'envoi non renseignée (Paramètres → Ma société)." }, 400);
+      const adresse = PROFUSION ? (pa?.email_expediteur || pa?.email || "") : (pa?.email_expediteur || p?.email_expediteur || EXPEDITEUR_DEFAUT);
+      const { cle, de: exp, repondreA, reseau } = await envoiPour(admin, pr?.agence_id || null, adresse);
+      if (!cle || !exp) return json({ error: reseau ? "Service d'envoi du réseau pas encore activé par ProFusion." : "Service d'envoi non configuré (clé Brevo absente)." }, 400);
       const esc = (t: string) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
       const prenom = pr?.prenom || "";
       const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#1D2226">
@@ -162,8 +161,9 @@ Deno.serve(async (req) => {
   <p style="color:#6b7280;font-size:13px">Si le lien a expiré, ouvrez ${esc(origine)} et touchez « Mot de passe oublié ».<br>Astuce : sur téléphone, ajoutez l'application à l'écran d'accueil pour l'ouvrir comme une appli.</p></div></div>`;
       const r = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST", headers: { "api-key": cle, "Content-Type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ sender: { name: marque, email: exp }, to: [{ email, name: `${prenom} ${pr?.nom || ""}`.trim() }], subject: `${marque} — votre accès ${APPLI}`, htmlContent: html }),
+        body: JSON.stringify({ sender: { name: marque, email: exp }, ...(repondreA ? { replyTo: { email: repondreA, name: marque } } : {}), to: [{ email, name: `${prenom} ${pr?.nom || ""}`.trim() }], subject: `${marque} — votre accès ${APPLI}`, htmlContent: html }),
       });
+      if (r.ok && reseau) await compterEnvoi(admin, pr?.agence_id, "email");
       if (!r.ok && !numSaisi) return json({ error: `Envoi de l'e-mail impossible (${r.status}).` }, 400);
       let sms = false;
       let num = String(numSaisi || pr?.telephone || "").replace(/[^\d+]/g, "");
@@ -178,6 +178,7 @@ Deno.serve(async (req) => {
             : `Bonjour ${prenom}, votre accès ${APPLI} (${marque}) vous attend. Nous venons de vous envoyer un e-mail à ${email} pour créer votre mot de passe.`, type: "transactional", unicodeEnabled: true }),
         });
         sms = rs.ok;
+        if (rs.ok && reseau) await compterEnvoi(admin, pr?.agence_id, "sms");
         if (numSaisi && !rs.ok) return json({ error: `Envoi du SMS impossible (${rs.status}) : ${(await rs.text()).slice(0, 160)}` }, 400);
       }
       await admin.auth.admin.updateUserById(id, { user_metadata: { ...(cu.user.user_metadata || {}), reinvite_le: new Date().toISOString() } });

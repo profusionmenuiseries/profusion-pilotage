@@ -6,7 +6,7 @@
 //   relancer   (utilisateur connecté)          : relance manuelle d'un devis ou d'une facture
 // E-mails : clé « brevo_api_key » (recommandé, expéditeur Gmail vérifié possible) ou « resend_api_key » dans le coffre.
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
-import { SITE, EXPEDITEUR_DEFAUT, nomEntreprise, cleBrevo, PROFUSION, mfaManquant, MSG_MFA } from "./marque.ts";
+import { SITE, EXPEDITEUR_DEFAUT, nomEntreprise, PROFUSION, mfaManquant, MSG_MFA, envoiPour, compterEnvoi } from "./marque.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, apikey, authorization, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
@@ -32,8 +32,7 @@ function gabarit(titre: string, corps: string, bouton: string, lien: string, sig
 
 async function envoyerEmail(admin: SupabaseClient, a: string, sujet: string, html: string, repondreA?: string, agence?: string | null) {
   if (!a) return { ok: false, raison: "pas d'adresse e-mail client" };
-  const [brevo, resend, p, pa] = await Promise.all([
-    cleBrevo(admin, agence),
+  const [resend, p, pa] = await Promise.all([
     PROFUSION ? Promise.resolve(null) : admin.rpc("config_serveur", { p_nom: "resend_api_key" }).then((r) => r.data),
     admin.from("parametres").select("email_expediteur").eq("id", 1).single().then((r) => r.data),
     agence ? admin.from("parametres_agence").select("raison_sociale, email_expediteur, email, telephone").eq("agence_id", agence).maybeSingle().then((r) => r.data) : Promise.resolve(null),
@@ -45,13 +44,17 @@ async function envoyerEmail(admin: SupabaseClient, a: string, sujet: string, htm
     html = html.replaceAll("Les Menuiseries du Soleil · Fréjus", marque).replaceAll("Les Menuiseries du Soleil", marque)
       .replaceAll("LES MENUISERIES DU SOLEIL", esc(marque.toUpperCase())).replaceAll("L'équipe des Menuiseries du Soleil", `L'équipe ${esc(marque)}`);
   }
-  const de = PROFUSION ? (pa?.email_expediteur || pa?.email || "") : (pa?.email_expediteur || p?.email_expediteur || EXPEDITEUR_DEFAUT);
-  if (brevo && !de) return { ok: false, raison: "adresse d'envoi non renseignée" };
+  const adresse = PROFUSION ? (pa?.email_expediteur || pa?.email || "") : (pa?.email_expediteur || p?.email_expediteur || EXPEDITEUR_DEFAUT);
+  // ProFusion : envoi par le réseau au nom de la société, réponses des clients vers l'adresse de la société
+  const { cle: brevo, de, repondreA: reponsesSociete, reseau } = await envoiPour(admin, agence, adresse);
+  const reponses = repondreA || reponsesSociete;
+  if (brevo && !de) return { ok: false, raison: reseau ? "service d'envoi du réseau pas encore activé" : "adresse d'envoi non renseignée" };
   if (brevo) {
     const r = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST", headers: { "api-key": brevo, "Content-Type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ sender: { name: marque, email: de }, to: [{ email: a }], subject: sujet, htmlContent: html, ...(repondreA ? { replyTo: { email: repondreA } } : {}) }),
+      body: JSON.stringify({ sender: { name: marque, email: de }, to: [{ email: a }], subject: sujet, htmlContent: html, ...(reponses ? { replyTo: { email: reponses, name: marque } } : {}) }),
     });
+    if (r.ok && reseau) await compterEnvoi(admin, agence, "email");
     return r.ok ? { ok: true } : { ok: false, raison: `Brevo ${r.status} ${(await r.text()).slice(0, 160)}` };
   }
   if (resend) {

@@ -2,7 +2,7 @@
 // LMS : un rapport consolidé pour l'administrateur réseau.
 // ProFusion : un rapport PAR SOCIÉTÉ, envoyé à sa direction avec SON propre service d'envoi (jamais de chiffres croisés).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { SITE, APPLI, EXPEDITEUR_DEFAUT, PROFUSION, nomEntreprise, cleBrevo } from "./marque.ts";
+import { SITE, APPLI, EXPEDITEUR_DEFAUT, PROFUSION, nomEntreprise, cleBrevo, envoiPour, compterEnvoi } from "./marque.ts";
 
 const eur = (v: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(Number(v) || 0);
 const dfr = (d: string) => d.split("-").reverse().join("/");
@@ -67,10 +67,10 @@ function gabarit(r: any, titre: string, ex: { tendance: Semaine[]; savAnciens: n
     <p style="color:#5E646B;font-size:12px">Détail : ${SITE}/rapports${PROFUSION ? ` · Point du lundi : ${SITE}/point-du-lundi · Anomalies : ${SITE}/anomalies` : ""}</p></div>`;
 }
 
-async function envoyerBrevo(cle: string, nom: string, de: string, a: string[], sujet: string, html: string) {
+async function envoyerBrevo(cle: string, nom: string, de: string, a: string[], sujet: string, html: string, repondreA?: string | null) {
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST", headers: { "api-key": cle, "Content-Type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ sender: { name: nom, email: de }, to: a.map((email) => ({ email })), subject: sujet, htmlContent: html }),
+    body: JSON.stringify({ sender: { name: nom, email: de }, ...(repondreA ? { replyTo: { email: repondreA } } : {}), to: a.map((email) => ({ email })), subject: sujet, htmlContent: html }),
   });
   return res.ok;
 }
@@ -94,13 +94,13 @@ Deno.serve(async (req) => {
       const resume = `Signé ${eur(r.ca_signe)} · facturé ${eur(r.ca_facture)} · encaissé ${eur(r.ca_encaisse)} · ${r.sav_en_cours} SAV ouverts`;
       for (const d of dirigeants) await admin.from("notifications").insert({ user_id: d.id, titre: `Rapport de la semaine du ${dfr(r.du)}`, message: resume, lien: "/rapports" });
       const { data: pa } = await admin.from("parametres_agence").select("raison_sociale, email, email_expediteur").eq("agence_id", a.id).maybeSingle();
-      const cle = await cleBrevo(admin, a.id);
-      const de = pa?.email_expediteur || pa?.email;
+      const { cle, de, repondreA, reseau } = await envoiPour(admin, a.id, pa?.email_expediteur || pa?.email || "");
       const destinataires = ((p?.rapport_destinataires?.length ? p.rapport_destinataires : dirigeants.map((d) => d.email)) as string[]).filter(Boolean);
       let email = false;
       if (cle && de && destinataires.length) {
         const nom = nomEntreprise(pa?.raison_sociale);
-        email = await envoyerBrevo(cle, nom, de, destinataires, `${nom} — rapport de la semaine du ${dfr(r.du)}`, gabarit(r, nom, await extras(admin, a.id)));
+        email = await envoyerBrevo(cle, nom, de, destinataires, `${nom} — rapport de la semaine du ${dfr(r.du)}`, gabarit(r, nom, await extras(admin, a.id)), repondreA);
+        if (email && reseau) await compterEnvoi(admin, a.id, "email");
       }
       bilan.push({ agence: a.id, email });
     }

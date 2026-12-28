@@ -16,11 +16,40 @@ export const EXPEDITEUR_DEFAUT = Deno.env.get("EXPEDITEUR_DEFAUT") ?? "";
 /** Logo par défaut de l'instance */
 export const LOGO_DEFAUT = `${SITE}${PROFUSION ? "/profusion/logo.png" : "/logo.png"}`;
 
-/** Clé Brevo : celle de l'agence en instance ProFusion (chaque adhérent a son propre compte), sinon la clé commune */
+/** Clé Brevo. Instance ProFusion : celle de l'adhérent s'il a branché son propre compte (facultatif), sinon le compte d'envoi
+ *  du réseau ProFusion (aucun abonnement à prendre par l'adhérent). LMS : la clé commune. */
 // deno-lint-ignore no-explicit-any
 export async function cleBrevo(admin: any, agence?: string | null): Promise<string | null> {
-  if (PROFUSION) return agence ? ((await admin.rpc("cle_agence", { p_agence: agence, p_nom: "brevo_api_key" })).data as string | null) : null;
+  if (PROFUSION) {
+    const propre = agence ? ((await admin.rpc("cle_agence", { p_agence: agence, p_nom: "brevo_api_key" })).data as string | null) : null;
+    return propre || ((await admin.rpc("config_serveur", { p_nom: "brevo_api_key" })).data as string | null);
+  }
   return (await admin.rpc("config_serveur", { p_nom: "brevo_api_key" })).data as string | null;
+}
+
+/**
+ * Comment part un e-mail pour une société.
+ *  - Instance ProFusion sans compte Brevo propre : expéditeur = adresse du réseau (domaine vérifié chez Brevo, rangée dans le coffre,
+ *    jamais dans le code), affichée au nom de l'adhérent ; les réponses des clients vont à l'adresse de l'adhérent (replyTo).
+ *  - Adhérent avec son propre compte Brevo, ou LMS : l'adresse d'envoi de la société, sans intermédiaire.
+ */
+// deno-lint-ignore no-explicit-any
+export async function envoiPour(admin: any, agence: string | null | undefined, adresseSociete: string): Promise<{ cle: string | null; de: string; repondreA: string | null; reseau: boolean }> {
+  if (!PROFUSION) return { cle: await cleBrevo(admin, agence), de: adresseSociete, repondreA: null, reseau: false };
+  const propre = agence ? ((await admin.rpc("cle_agence", { p_agence: agence, p_nom: "brevo_api_key" })).data as string | null) : null;
+  if (propre) return { cle: propre, de: adresseSociete, repondreA: null, reseau: false };
+  const [cle, de] = await Promise.all([
+    admin.rpc("config_serveur", { p_nom: "brevo_api_key" }).then((r: { data: string | null }) => r.data),
+    admin.rpc("config_serveur", { p_nom: "expediteur_reseau" }).then((r: { data: string | null }) => r.data),
+  ]);
+  return { cle, de: de || "", repondreA: adresseSociete || null, reseau: true };
+}
+
+/** Compte les envois faits par le réseau pour une société (suivi de consommation dans la Console). Ne bloque jamais un envoi. */
+// deno-lint-ignore no-explicit-any
+export async function compterEnvoi(admin: any, agence: string | null | undefined, canal: "email" | "sms"): Promise<void> {
+  if (!PROFUSION || !agence) return;
+  try { await admin.rpc("compter_envoi", { p_agence: agence, p_canal: canal }); } catch { /* le comptage ne doit pas faire échouer l'envoi */ }
 }
 
 /**
