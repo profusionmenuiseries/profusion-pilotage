@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { X, AlertTriangle, CheckCircle2, Loader2, Camera, Images, Undo2 } from 'lucide-react';
+import { X, AlertTriangle, CheckCircle2, Loader2, Camera, Images, Undo2, Eye, EyeOff } from 'lucide-react';
 
 /* ---------- Notifications éphémères (toasts) ---------- */
 const ToastCtx = createContext(() => {});
@@ -212,6 +212,20 @@ export function BoutonsPhotos({ onFichiers, video = false, libelle = 'Prendre un
       <label className={cls} style={style}><Images size={18} /> Galerie
         <input type="file" accept={accept} multiple hidden disabled={disabled} onChange={prendre} />
       </label>
+    </span>
+  );
+}
+
+
+/** Champ mot de passe (ou clé) avec un bouton « œil » pour afficher ou masquer ce qui a été tapé */
+export function MotDePasse({ className = '', ...props }) {
+  const [voir, setVoir] = useState(false);
+  return (
+    <span className="mdp-champ">
+      <input {...props} type={voir ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} className={className} />
+      <button type="button" className="mdp-oeil" onClick={() => setVoir((v) => !v)} aria-label={voir ? 'Masquer' : 'Afficher ce qui a été tapé'} aria-pressed={voir} title={voir ? 'Masquer' : 'Afficher'}>
+        {voir ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+      </button>
     </span>
   );
 }

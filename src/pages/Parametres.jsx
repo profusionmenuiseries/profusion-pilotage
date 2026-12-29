@@ -7,7 +7,7 @@ import { useDonnees } from '../lib/hooks.js';
 import { ROLES, ETAPES, faitCommercial } from '../lib/constantes.js';
 import { supprimerDemo } from '../lib/donnees.js';
 import { nomComplet, dateFr } from '../lib/format.js';
-import { Bouton, Champ, Modal, Chargement, EnTete, Onglets, Badge, useToast, useConfirm, Avatar } from '../components/ui.jsx';
+import { Bouton, Champ, Modal, Chargement, EnTete, Onglets, Badge, useToast, useConfirm, Avatar, MotDePasse } from '../components/ui.jsx';
 import CatalogueToiles from './CatalogueToiles.jsx';
 import { IntervenantsExternes, EquipesPose } from '../components/Intervenants.jsx';
 import { ModelesPlanning } from '../components/ModelesPlanning.jsx';
@@ -833,7 +833,7 @@ function EnvoisEmailSms() {
         <details style={{ marginTop: 12 }}>
           <summary className="discret">Utiliser plutôt votre propre compte Brevo (facultatif)</summary>
           <form className="envois-cle" onSubmit={enregistrerCle} style={{ marginTop: 10 }}>
-            <Champ label="Clé API Brevo de votre entreprise" aide="Vos e-mails partiront alors directement de votre adresse, validée dans votre compte Brevo. La clé n’est plus jamais affichée."><input id="brevo-cle" type="password" autoComplete="off" value={cle} onChange={(e) => setCle(e.target.value)} placeholder="xkeysib-…" /></Champ>
+            <Champ label="Clé API Brevo de votre entreprise" aide="Vos e-mails partiront alors directement de votre adresse, validée dans votre compte Brevo. La clé n’est plus jamais affichée."><MotDePasse id="brevo-cle" autoComplete="off" value={cle} onChange={(e) => setCle(e.target.value)} placeholder="xkeysib-…" /></Champ>
             <Bouton type="submit" variante="secondaire" chargement={envoi} disabled={!cle.trim()}>Enregistrer la clé</Bouton>
           </form>
         </details>
@@ -851,7 +851,7 @@ function EnvoisEmailSms() {
           </ol>
         )}
         <form className="envois-cle" onSubmit={enregistrerCle}>
-          <Champ label={etat?.configure ? 'Remplacer la clé Brevo' : 'Clé API Brevo'} aide="La clé est rangée dans le coffre du serveur : elle n’est plus jamais affichée ni lisible depuis l’appli."><input id="brevo-cle" type="password" autoComplete="off" value={cle} onChange={(e) => setCle(e.target.value)} placeholder="xkeysib-…" /></Champ>
+          <Champ label={etat?.configure ? 'Remplacer la clé Brevo' : 'Clé API Brevo'} aide="La clé est rangée dans le coffre du serveur : elle n’est plus jamais affichée ni lisible depuis l’appli."><MotDePasse id="brevo-cle" autoComplete="off" value={cle} onChange={(e) => setCle(e.target.value)} placeholder="xkeysib-…" /></Champ>
           <Bouton type="submit" chargement={envoi} disabled={!cle.trim()}>Enregistrer la clé</Bouton>
         </form>
       </div>

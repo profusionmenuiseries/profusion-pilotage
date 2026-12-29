@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link2, Trash2, RefreshCw, PlugZap } from 'lucide-react';
 import { supabase, q, appelerFonction } from '../lib/supabase.js';
 import { dateFr } from '../lib/format.js';
-import { Bouton, Champ, Badge, useToast, useConfirm } from './ui.jsx';
+import { Bouton, Champ, Badge, useToast, useConfirm, MotDePasse } from './ui.jsx';
 
 /**
  * Paramètres > Connexions : chaque société branche SES logiciels (Revel'Home, ProDevis).
@@ -115,7 +115,7 @@ function CarteService({ s, etat, agenceId, onChange, toast, confirmer }) {
       )}
       <form className="formulaire" style={{ marginTop: 12 }} onSubmit={enregistrer}>
         <Champ label={etat ? `Remplacer la ${s.cle.toLowerCase()}` : s.cle} aide={s.ou}>
-          <input id={`cle-${s.id}`} type="password" autoComplete="off" spellCheck={false} value={cle} onChange={(e) => setCle(e.target.value)} placeholder="Collez la clé ici" />
+          <MotDePasse id={`cle-${s.id}`} autoComplete="off" spellCheck={false} value={cle} onChange={(e) => setCle(e.target.value)} placeholder="Collez la clé ici" />
         </Champ>
         {s.identifiant && (
           <Champ label={s.identifiant}>

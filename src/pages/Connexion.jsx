@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase, traduireErreur } from '../lib/supabase.js';
 import { useAuth } from '../lib/auth.jsx';
 import { MARQUE, estProfusion } from '../lib/marque.js';
-import { Bouton, Champ } from '../components/ui.jsx';
+import { Bouton, Champ, MotDePasse } from '../components/ui.jsx';
 
 export default function Connexion({ inactif }) {
   const auth = useAuth();
@@ -78,7 +78,7 @@ export default function Connexion({ inactif }) {
                 </>
               )}
               <Champ label="E-mail"><input id="cx-email" type="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" value={f.email} onChange={set('email')} required /></Champ>
-              {mode !== 'oubli' && <Champ label="Mot de passe"><input id="cx-mdp" type="password" autoComplete={mode === 'creation' ? 'new-password' : 'current-password'} value={f.mdp} onChange={set('mdp')} required /></Champ>}
+              {mode !== 'oubli' && <Champ label="Mot de passe"><MotDePasse id="cx-mdp" autoComplete={mode === 'creation' ? 'new-password' : 'current-password'} value={f.mdp} onChange={set('mdp')} required /></Champ>}
               {msg && <div className={`bandeau ${msg.ok ? 'bandeau-info' : 'bandeau-erreur'}`}>{msg.texte}</div>}
               <Bouton type="submit" chargement={envoi} className="btn-xl">{mode === 'connexion' ? 'Se connecter' : mode === 'creation' ? 'Créer le compte' : 'Envoyer le lien'}</Bouton>
             </form>
@@ -108,7 +108,7 @@ export function NouveauMotDePasse() {
       <form className="carte" onSubmit={valider} style={{ maxWidth: 400, width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <img src={MARQUE.logo} alt={MARQUE.appli} style={{ width: 200 }} />
         <h2>Choisissez un nouveau mot de passe</h2>
-        <Champ label="Nouveau mot de passe" aide="8 caractères minimum"><input id="nmdp" type="password" autoComplete="new-password" minLength={8} value={mdp} onChange={(e) => setMdp(e.target.value)} required /></Champ>
+        <Champ label="Nouveau mot de passe" aide="8 caractères minimum"><MotDePasse id="nmdp" autoComplete="new-password" minLength={8} value={mdp} onChange={(e) => setMdp(e.target.value)} required /></Champ>
         {msg && <div className="bandeau bandeau-erreur">{msg}</div>}
         <Bouton type="submit">Enregistrer</Bouton>
       </form>

@@ -6,7 +6,7 @@ import { LogOut, Plus, RefreshCw, Copy, Eye, Users, Mail } from 'lucide-react';
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../lib/auth.jsx';
 import { MARQUE } from '../lib/marque.js';
-import { Bouton, Champ, Chargement, Modal, useToast, Badge } from '../components/ui.jsx';
+import { Bouton, Champ, Chargement, Modal, useToast, Badge, MotDePasse } from '../components/ui.jsx';
 import Connexion from './Connexion.jsx';
 
 async function console_(action, corps = {}) {
@@ -281,7 +281,7 @@ function EnvoiReseau() {
       <p className="discret" style={{ marginTop: 0 }}>Les adhérents n’ont rien à souscrire : leurs e-mails et SMS partent du compte Brevo de ProFusion, au nom de leur entreprise. Les réponses de leurs clients arrivent dans leur propre boîte. L’adresse d’expédition doit être sur un domaine validé dans Brevo ; les SMS se paient en crédits sur ce compte.</p>
       <form className="formulaire" onSubmit={enregistrer}>
         <Champ label="Adresse d’expédition du réseau" aide="Exemple : notifications@ votre domaine. Le nom affiché sera celui de l’adhérent."><input id="reseau-exp" type="email" value={exp} onChange={(e) => setExp(e.target.value)} /></Champ>
-        <Champ label={etat?.cle ? 'Remplacer la clé API Brevo' : 'Clé API Brevo du compte ProFusion'} aide="Rangée dans le coffre du serveur, jamais réaffichée. Brevo › SMTP et API › Clés API."><input id="reseau-cle" type="password" autoComplete="off" value={cle} onChange={(e) => setCle(e.target.value)} placeholder={etat?.cle ? 'Clé enregistrée' : 'xkeysib-…'} /></Champ>
+        <Champ label={etat?.cle ? 'Remplacer la clé API Brevo' : 'Clé API Brevo du compte ProFusion'} aide="Rangée dans le coffre du serveur, jamais réaffichée. Brevo › SMTP et API › Clés API."><MotDePasse id="reseau-cle" autoComplete="off" value={cle} onChange={(e) => setCle(e.target.value)} placeholder={etat?.cle ? 'Clé enregistrée' : 'xkeysib-…'} /></Champ>
         <div className="actions-bas"><Bouton type="submit" chargement={envoi} disabled={!cle.trim() && exp.trim() === (etat?.expediteur || '')}>Enregistrer</Bouton></div>
       </form>
     </div>

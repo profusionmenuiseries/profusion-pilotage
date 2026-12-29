@@ -9,7 +9,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { MARQUE, nomEntreprise, logoEntreprise, estProfusion } from '../lib/marque.js';
 import { supabase } from '../lib/supabase.js';
 import { ROLES } from '../lib/constantes.js';
-import { Avatar, Modal, Champ, Bouton, useToast } from './ui.jsx';
+import { Avatar, Modal, Champ, Bouton, useToast, MotDePasse } from './ui.jsx';
 import { traduireErreur } from '../lib/supabase.js';
 import { useActions } from './Actions.jsx';
 import { interpreter } from '../lib/assistant.js';
@@ -312,7 +312,7 @@ function MonCompte({ onFini }) {
   };
   return (
     <form className="formulaire" onSubmit={valider}>
-      <Champ label="Nouveau mot de passe" large aide="8 caractères minimum"><input id="moi-mdp" type="password" autoComplete="new-password" minLength={8} value={m} onChange={(e) => setM(e.target.value)} required /></Champ>
+      <Champ label="Nouveau mot de passe" large aide="8 caractères minimum"><MotDePasse id="moi-mdp" autoComplete="new-password" minLength={8} value={m} onChange={(e) => setM(e.target.value)} required /></Champ>
       <div className="actions-bas"><Bouton type="submit">Changer mon mot de passe</Bouton></div>
     </form>
   );
