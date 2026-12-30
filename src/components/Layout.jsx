@@ -3,7 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle, Gauge, ListChecks, CalendarDays, Wrench, Clock, Users, HardHat, TrendingUp, Target, Settings,
   Bell, Plus, LogOut, Menu, X, Sun, ClipboardPlus, UserPlus, CalendarPlus, Timer, AlertOctagon, Truck, Wallet, FileText, Inbox, MessageSquare, Kanban, LineChart,
-  Search, FolderPlus, FileDown, BarChart3, Sparkles, List, Map as IconeCarte, MessagesSquare, FolderOpen, Boxes,
+  ChevronDown, PanelLeftClose, PanelLeftOpen, Search, FolderPlus, FileDown, BarChart3, Sparkles, List, Map as IconeCarte, MessagesSquare, FolderOpen, Boxes,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { MARQUE, nomEntreprise, logoEntreprise, estProfusion } from '../lib/marque.js';
@@ -55,11 +55,20 @@ export function menu(a) {
   return { principal, plus, groupes };
 }
 
+// Préférence d'affichage du menu, propre à l'appareil (aucune donnée personnelle)
+const lirePref = (cle, defaut) => { try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; } };
+const garderPref = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)); } catch { /* stockage indisponible */ } };
+
 export default function Layout({ children }) {
   const auth = useAuth();
   const { profil } = auth;
   const { principal, plus, groupes } = menu(auth);
   const [tiroir, setTiroir] = useState(false);
+  // Sans choix enregistré : menu ouvert sur grand écran, replié sur petit portable
+  const [replie, setReplie] = useState(() => lirePref('menu-replie', window.innerWidth < 1280));
+  const [sectionsPliees, setSectionsPliees] = useState(() => lirePref('menu-sections-pliees', []));
+  const basculerMenu = () => setReplie((x) => { garderPref('menu-replie', !x); return !x; });
+  const basculerSection = (titre) => setSectionsPliees((l) => { const n = l.includes(titre) ? l.filter((x) => x !== titre) : [...l, titre]; garderPref('menu-sections-pliees', n); return n; });
   const [nouveau, setNouveau] = useState(false);
   const [nbNotif, setNbNotif] = useState(0);
   const [nbChat, setNbChat] = useState(0);
@@ -71,6 +80,8 @@ export default function Layout({ children }) {
   const dansDossiers = !auth.estTerrain && loc.pathname.startsWith('/chantiers/');
 
   useEffect(() => { setTiroir(false); setNouveau(false); }, [loc.pathname]);
+  // Menu plus haut que l'écran : la rubrique en cours reste visible
+  useEffect(() => { document.querySelector('.barre-laterale .nav a.actif')?.scrollIntoView({ block: 'nearest' }); }, [loc.pathname, replie]);
 
   useEffect(() => {
     if (!profil) return;
@@ -107,7 +118,7 @@ export default function Layout({ children }) {
 ].filter(Boolean);
 
   const lien = ([to, l, I]) => (
-    <NavLink key={to} to={to} end={to === '/' || (to === '/chantiers' && dansDossiers)} title={l} className={({ isActive }) => ((isActive && !(to === '/chantiers' && dansDossiers)) || (to === '/suivi' && dansDossiers) ? 'actif' : '')}><I size={19} strokeWidth={1.8} /> <span>{l}</span></NavLink>
+    <NavLink key={to} to={to} end={to === '/' || (to === '/chantiers' && dansDossiers)} title={l} className={({ isActive }) => ((isActive && !(to === '/chantiers' && dansDossiers)) || (to === '/suivi' && dansDossiers) ? 'actif' : '')}><I size={19} strokeWidth={1.8} /> <span>{l}</span>{to === '/chat' && nbChat > 0 && <span className="nav-nb" aria-label={`${nbChat} non lus`}>{nbChat > 99 ? '99+' : nbChat}</span>}</NavLink>
   );
   const onglet = ([to, l]) => (
     <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive || (to === '/suivi' && dansDossiers) ? 'actif' : '')}>{l}</NavLink>
@@ -116,19 +127,20 @@ export default function Layout({ children }) {
   const bas = principal.slice(0, 4);
 
   return (
-    <div className="appli">
-      <aside className={`barre-laterale ${tiroir ? 'ouverte' : ''}`}>
+    <div className={`appli ${replie ? 'menu-replie' : ''}`}>
+      <aside className={`barre-laterale ${tiroir ? 'ouverte' : ''} ${replie && !tiroir ? 'replie' : ''}`}>
         <div className="barre-tete">
           <span className="marque-icone" aria-hidden="true"><img src={MARQUE.icone} alt="" /></span>
           <div className="marque">
             <img src={logoEntreprise(auth.identite)} alt={nomEntreprise(auth.identite)} className="marque-logo" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
           </div>
+          <button className="menu-bascule" onClick={basculerMenu} aria-expanded={!replie} aria-label={replie ? 'Ouvrir le menu' : 'Replier le menu'} title={replie ? 'Ouvrir le menu' : 'Replier le menu'}>{replie ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}</button>
           <button className="icone-btn fermer-tiroir" onClick={() => setTiroir(false)} aria-label="Fermer le menu"><X /></button>
         </div>
         <nav className="nav" aria-label="Menu principal">
           {groupes.map(([titre, liens]) => (
-            <div key={titre || 'accueil'} className="nav-bloc">
-              {titre && <div className="nav-groupe">{titre}</div>}
+            <div key={titre || 'accueil'} className={`nav-bloc ${titre && sectionsPliees.includes(titre) ? 'plie' : ''}`}>
+              {titre && <button type="button" className="nav-groupe" aria-expanded={!sectionsPliees.includes(titre)} onClick={() => basculerSection(titre)}>{titre}<ChevronDown size={15} aria-hidden="true" /></button>}
               {liens.map(lien)}
             </div>
           ))}

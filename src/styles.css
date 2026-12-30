@@ -2400,3 +2400,80 @@ img, svg, video, canvas, iframe { max-width: 100%; }
 .mdp-oeil { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: transparent; color: var(--texte-doux, #6b7280); border-radius: 8px; cursor: pointer; padding: 0; }
 .mdp-oeil:hover { color: var(--texte, #111827); background: rgba(0,0,0,.05); }
 .mdp-oeil:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 1px; }
+
+/* =====================================================================
+   MENU LATÉRAL REPLIABLE (déc. 2026) — la rubrique ouverte se prolonge dans la page ;
+   ouvert : libellés et sections ; replié : icônes seules. Le choix est gardé sur l'appareil.
+   ===================================================================== */
+.menu-bascule { display: none; }
+.barre-laterale { --menu-fond: var(--anthracite); --menu-page: #E9EEF5; --menu-texte: #C6CFDB; --menu-accent: #F5B50F; background: var(--menu-fond); color: #fff; border-right: 0; }
+html[data-marque="profusion"] .barre-laterale { --menu-accent: #C9BA80; }
+.barre-laterale .nav a { color: var(--menu-texte); font-weight: 600; scroll-margin: 48px 0; }
+.barre-laterale .nav a svg { color: var(--menu-texte); flex: none; }
+.barre-laterale .nav a:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.barre-laterale .nav a:hover svg { color: var(--menu-accent); }
+.barre-laterale .nav a.actif, html[data-marque="profusion"] .barre-laterale .nav a.actif { background: var(--menu-page); color: var(--texte); box-shadow: none; }
+.barre-laterale .nav a.actif svg { color: var(--bleu); }
+.barre-laterale .nav .nav-groupe { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: none; color: #9FAEC0; text-align: left; font-size: .75rem; font-weight: 700; letter-spacing: 0; text-transform: none; padding: 10px 12px 5px; cursor: pointer; }
+.barre-laterale .nav .nav-groupe:hover { color: #fff; }
+.nav-groupe svg { transition: transform .18s; }
+.nav-bloc.plie .nav-groupe svg { transform: rotate(-90deg); }
+.nav-nb { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 10px; background: var(--menu-accent); color: #1D2226; font-size: .72rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.barre-laterale .choix-agence { border-top-color: rgba(255, 255, 255, .14); }
+.barre-laterale .choix-agence label { color: #9FAEC0; }
+.barre-laterale .barre-pied { border-top-color: rgba(255, 255, 255, .14); }
+.barre-laterale .moi { background: rgba(255, 255, 255, .08); }
+.barre-laterale .moi strong { color: #fff; }
+.barre-laterale .moi span, .barre-laterale .moi .icone-btn { color: var(--menu-texte); }
+.barre-laterale .moi .avatar { color: var(--anthracite); }
+.barre-laterale :focus-visible { outline: 2px solid var(--menu-accent); outline-offset: -2px; }
+
+/* Une section pliée garde la page en cours visible */
+.barre-laterale:not(.replie) .nav-bloc.plie a:not(.actif) { display: none; }
+
+@media (min-width: 901px) {
+  .appli { --larg-menu: 262px; }
+  .appli.menu-replie { --larg-menu: 92px; }
+  .barre-laterale { width: 234px; background: var(--menu-fond); transition: width .22s ease; }
+  .barre-laterale.replie { width: 64px; }
+  .principal { margin-left: var(--larg-menu); transition: margin-left .22s ease; }
+  .barre-tete { align-items: center; gap: 8px; padding: 12px 12px 8px; }
+  .barre-laterale:not(.replie) .marque-icone { display: none; }
+  .barre-laterale:not(.replie) .barre-tete .marque { display: grid; place-items: center; flex: 1; min-width: 0; height: 48px; padding: 6px 10px; border-radius: 12px; background: #fff; }
+  .barre-laterale .marque-logo { width: auto; max-width: 100%; max-height: 36px; object-fit: contain; }
+  .barre-laterale.replie .barre-tete { flex-direction: column; padding: 11px 0 4px; }
+  .menu-bascule { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border: 0; border-radius: 10px; background: none; color: var(--menu-texte); cursor: pointer; }
+  .menu-bascule:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+
+  .barre-laterale .nav { align-items: stretch; padding: 8px 0 14px 10px; gap: 0; }
+  .barre-laterale .nav-bloc { align-items: stretch; width: auto; margin: 0; padding: 0; border: 0; gap: 2px; }
+  .barre-laterale .nav-bloc + .nav-bloc { margin: 6px 0 0; padding: 0; border: 0; width: auto; }
+  .barre-laterale .nav a { width: auto; height: 38px; margin-right: 10px; padding: 0 12px; justify-content: flex-start; gap: 12px; border-radius: 12px; white-space: nowrap; }
+  .barre-laterale .nav a span { display: inline; overflow: hidden; text-overflow: ellipsis; }
+  .barre-laterale .nav a .nav-nb { overflow: visible; }
+
+  /* Rubrique ouverte : l'onglet touche le bord du menu et prend la couleur de la page */
+  .barre-laterale .nav a.actif { margin-right: 0; border-radius: 14px 0 0 14px; }
+  .barre-laterale .nav a.actif::before, .barre-laterale .nav a.actif::after { content: ""; display: block; position: absolute; left: auto; right: 0; width: 14px; height: 14px; border-radius: 0; pointer-events: none; }
+  .barre-laterale .nav a.actif::before { top: -14px; bottom: auto; background: radial-gradient(circle at 0 0, transparent 13.5px, var(--menu-page) 14px); }
+  .barre-laterale .nav a.actif::after { top: auto; bottom: -14px; background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--menu-page) 14px); }
+
+  .appli:not(.menu-replie) .haut-logo { display: none; }
+  .barre-laterale:not(.replie) .barre-pied { display: flex; }
+
+  /* Replié : icônes seules, le libellé reste lu par les lecteurs d'écran */
+  .barre-laterale.replie .nav { padding-left: 9px; }
+  .barre-laterale.replie .nav a { padding: 0; margin-right: 9px; padding-left: 13px; }
+  .barre-laterale.replie .nav a.actif { margin-right: 0; }
+  .barre-laterale.replie .nav a > span:not(.nav-nb) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .barre-laterale.replie .nav-nb { position: absolute; top: 2px; left: 25px; min-width: 16px; padding: 0 4px; font-size: .62rem; line-height: 16px; }
+  .barre-laterale.replie .nav .nav-groupe { display: none; }
+  .barre-laterale.replie .nav-bloc + .nav-bloc { margin-top: 14px; position: relative; }
+  .barre-laterale.replie .nav-bloc + .nav-bloc::before { content: ""; position: absolute; top: -7px; left: 10px; width: 26px; height: 1px; background: rgba(255, 255, 255, .18); }
+
+  /* Menu ouvert : les pages y sont déjà, la barre du haut laisse la place à la recherche */
+  .appli:not(.menu-replie) .onglets-haut { display: none; }
+  .appli:not(.menu-replie) .recherche-globale { max-width: 460px; }
+}
+@media (min-width: 901px) and (max-height: 820px) { .barre-laterale .nav a { height: 34px; } }
+@media print { .principal { margin-left: 0; } }
